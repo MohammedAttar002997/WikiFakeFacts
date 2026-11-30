@@ -7,19 +7,20 @@
 {% set total_games = analysis_data|sum(attribute='games_played') %}
 <div class="row justify-content-center">
     <div class="col-lg-10">
-        <div class="wf-card wf-card-pad mb-4">
+        {# New design: the player on the purple card, as on their profile, and the three stats below it #}
+        <div class="profile-hero">
             <div class="d-flex flex-column flex-md-row align-items-center gap-4">
                 {{ avatar(profile_user, 'lg') }}
-                <div class="text-center text-md-start flex-grow-1">
-                    <span class="eyebrow chip chip-brand mb-2"><i class="bi bi-graph-up-arrow"></i>{{ _('Performance Analysis') }}</span>
-                    <h1 class="fw-black mb-0">{{ profile_user.username }}</h1>
-                </div>
-                <div class="row g-2 flex-shrink-0" style="min-width: min(100%, 340px);">
-                    <div class="col-4"><div class="stat-tile"><div class="value">{{ total_games }}</div><div class="label">{{ _('Games') }}</div></div></div>
-                    <div class="col-4"><div class="stat-tile"><div class="value">{{ analysis_data|length }}</div><div class="label">{{ _('Topics') }}</div></div></div>
-                    <div class="col-4"><div class="stat-tile"><div class="value text-brand">{{ analysis_data[0].avg_percentage|round|int if analysis_data else 0 }}%</div><div class="label">{{ _('Best') }}</div></div></div>
+                <div class="text-center text-md-start flex-grow-1 min-w-0">
+                    <span class="kicker"><i class="bi bi-graph-up-arrow"></i>{{ _('Performance Analysis') }}</span>
+                    <h1 class="profile-name mb-0 text-break">{{ profile_user.username }}</h1>
                 </div>
             </div>
+        </div>
+        <div class="profile-stats analysis-stats">
+            <div class="stat-tile" data-reveal style="--i:0"><div class="value">{{ total_games }}</div><div class="label">{{ _('Games') }}</div></div>
+            <div class="stat-tile" data-reveal style="--i:1"><div class="value">{{ analysis_data|length }}</div><div class="label">{{ _('Topics') }}</div></div>
+            <div class="stat-tile" data-reveal style="--i:2"><div class="value text-brand">{{ analysis_data[0].avg_percentage|round|int if analysis_data else 0 }}%</div><div class="label">{{ _('Best') }}</div></div>
         </div>
 
         {% if practice_topic %}

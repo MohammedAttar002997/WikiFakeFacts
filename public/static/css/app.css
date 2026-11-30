@@ -794,30 +794,6 @@ h1, h2, h3, h4, .fw-black { font-weight: 700; letter-spacing: -0.01em; }
 
 /* ---------- Results ------------------------------------------------------- */
 
-.score-ring {
-    --p: 0;
-    --ring: var(--wf-brand);
-    width: 210px;
-    height: 210px;
-    margin: 0 auto;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    background: conic-gradient(var(--ring) calc(var(--p) * 1%), var(--wf-surface-2) 0);
-    box-shadow: var(--wf-shadow);
-}
-.score-ring .inner {
-    width: 170px;
-    height: 170px;
-    border-radius: 50%;
-    background: var(--wf-surface);
-    display: grid;
-    place-items: center;
-    align-content: center;
-}
-.score-ring .pct { font-size: 3rem; font-weight: 900; line-height: 1; }
-.score-ring .frac { color: var(--wf-muted); font-weight: 700; }
-
 .stat-tile {
     padding: 1.1rem;
     border-radius: 1.1rem;
@@ -1455,6 +1431,13 @@ mark.diff-fake { background: rgba(239, 68, 68, .16); text-decoration-color: #ef4
 .challenge-score .label { font-size: .85rem; opacity: .9; margin: .25rem 0 .5rem; }
 .challenge-board-title { justify-content: center; }
 .challenge-board .rank-row-me { background: var(--wf-brand-soft); }
+/* Joined rows inside a card that already has its own frame (challenges, a shared result's challengers) */
+.rank-list-flat { border: 0; box-shadow: none; border-radius: 1rem; background: none; }
+.rank-list-flat .rank-row { padding-inline: .5rem; }
+.rank-list .rank-row-new { background: rgba(245, 158, 11, .08); }
+.shared-pct { font-size: 1rem; font-weight: 700; color: var(--wf-muted); letter-spacing: 0; margin-top: .4rem; }
+.profile-hero .kicker { color: #fde68a; }
+.profile-stats.analysis-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .rank-row-me { border-color: rgba(var(--wf-brand-rgb), .55); }
 .daily-banner {
     display: flex;
