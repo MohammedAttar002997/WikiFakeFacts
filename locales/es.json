@@ -774,5 +774,9 @@
   "Accuracy by category": "Aciertos por categoría",
   "Other topics": "Otros temas",
   "See topic breakdown": "Ver desglose por tema",
-  "Hide topic breakdown": "Ocultar desglose por tema"
+  "Hide topic breakdown": "Ocultar desglose por tema",
+  "{n} streak freeze": "{n} protector de racha",
+  "{n} streak freezes": "{n} protectores de racha",
+  "A streak freeze saved your streak on {date}.": "Un protector de racha salvó tu racha el {date}.",
+  "Play {n} days in a row to earn a streak freeze (you can hold {max}). It keeps your streak alive when you miss a day.": "Juega {n} días seguidos para ganar un protector de racha (puedes tener {max}). Mantiene tu racha viva si te saltas un día."
 }

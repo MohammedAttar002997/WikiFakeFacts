@@ -29,7 +29,7 @@
         <div class="profile-stats">
             <div class="stat-tile" data-reveal style="--i:0"><div class="value">{{ games_played }}</div><div class="label">{{ _('Games') }}</div></div>
             <div class="stat-tile" data-reveal style="--i:1"><div class="value text-brand">{{ avg_score|round|int ~ '%' if avg_score is not none else '–' }}</div><div class="label">{{ _('Avg score') }}</div></div>
-            <div class="stat-tile" data-reveal style="--i:2"><div class="value">🔥 {{ current_streak }}</div><div class="label">{{ _('Current streak') }}</div></div>
+            <div class="stat-tile" data-reveal style="--i:2"><div class="value">🔥 {{ current_streak }}</div><div class="label">{{ _('Current streak') }}</div>{% if freezes %}<div class="freeze-count" title="{{ _n('{n} streak freeze', '{n} streak freezes', freezes) }}">🧊 {{ _n('{n} streak freeze', '{n} streak freezes', freezes) }}</div>{% endif %}</div>
             <div class="stat-tile" data-reveal style="--i:3"><div class="value">{{ best_streak }}</div><div class="label">{{ _('Best streak') }}</div></div>
         </div>
 

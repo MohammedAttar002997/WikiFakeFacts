@@ -774,5 +774,9 @@
   "Accuracy by category": "Réussite par catégorie",
   "Other topics": "Autres sujets",
   "See topic breakdown": "Voir le détail par sujet",
-  "Hide topic breakdown": "Masquer le détail par sujet"
+  "Hide topic breakdown": "Masquer le détail par sujet",
+  "{n} streak freeze": "{n} gel de série",
+  "{n} streak freezes": "{n} gels de série",
+  "A streak freeze saved your streak on {date}.": "Un gel de série a sauvé votre série le {date}.",
+  "Play {n} days in a row to earn a streak freeze (you can hold {max}). It keeps your streak alive when you miss a day.": "Jouez {n} jours de suite pour gagner un gel de série (vous pouvez en garder {max}). Il garde votre série en vie si vous manquez un jour."
 }
