@@ -1414,6 +1414,9 @@ mark.diff-fake { background: rgba(239, 68, 68, .16); text-decoration-color: #ef4
 .history-row .score { min-width: 3.5rem; }
 .history-action { width: 2.5rem; flex-shrink: 0; text-align: end; }
 @media (min-width: 768px) { .history-action { width: 6rem; } }
+/* New design: the chart card and the quizzes as rows of one card; the account page as one column of setting cards */
+.history-screen { max-width: 52rem; margin: 0 auto; }
+.account-screen { max-width: 40rem; margin: 0 auto; }
 
 /* ---------- Daily challenge --------------------------------------------------- */
 /* Today's challenge or this week's theme as a purple card: Finn (or the theme's emoji), the topic, and the play button

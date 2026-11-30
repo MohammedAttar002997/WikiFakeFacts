@@ -2,13 +2,13 @@
 
 {% block title %}{{ _('Quiz history') }} · WikiFakeFact{% endblock %}
 
-{% from "_macros.html" import finn %}
+{% from "_macros.html" import finn, reveal_words %}
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-lg-10">
+{# New design: the score chart, then every quiz as a row of one card (app.css, "History") #}
+<div class="history-screen">
         <div class="page-head">
             <span class="eyebrow"><i class="bi bi-clock-history"></i> {{ me.username }}</span>
-            <h1>{{ _('Quiz history') }}</h1>
+            <h1 class="reveal-words">{{ reveal_words(_('Quiz history')) }}</h1>
             <p>{{ _("Every quiz you've played, newest first.") }}</p>
         </div>
 
@@ -28,11 +28,11 @@
             </div>
         </div>
 
-        <div class="wf-card p-3 p-md-4">
-            <div class="d-flex flex-column gap-2">
+        <div class="challenge-board">
+            <div class="rank-list">
                 {% for s in scores %}
                 {% set meter = 'meter-good' if s.percentage >= 80 else ('meter-mid' if s.percentage >= 50 else 'meter-low') %}
-                <div class="rank-row history-row">
+                <div data-reveal style="--i:{{ [loop.index0, 9]|min }}" class="rank-row history-row">
                     <div class="who">
                         <span class="fw-bold text-truncate d-block">{{ s.topic }}</span>
                         <div class="meta text-truncate">
@@ -65,7 +65,6 @@
             <a href="/setup" class="btn btn-primary btn-lg"><i class="bi bi-play-fill me-1"></i>{{ _('Play now') }}</a>
         </div>
         {% endif %}
-    </div>
 </div>
 {% endblock %}
 
