@@ -504,7 +504,9 @@ def share_details(quiz_session):
         db.session.commit()
     text = _("I spotted {score} of {total} fake facts about {topic} on WikiFakeFact. Can you beat me?").format(
         score=quiz_session.score, total=quiz_session.total_questions, topic=quiz_session.topic)
-    return {'url': url_for('shared_result', code=quiz_session.share_code, _external=True), 'text': text}
+    return {'url': url_for('shared_result', code=quiz_session.share_code, _external=True), 'text': text,
+            # The link preview's picture (og_card.py), also offered to share or save on its own
+            'image': url_for('shared_result_card', code=quiz_session.share_code)}
 
 
 def challenge_comparison(quiz_session):

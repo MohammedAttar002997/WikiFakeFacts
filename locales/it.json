@@ -778,5 +778,7 @@
   "{n} streak freeze": "{n} salva-serie",
   "{n} streak freezes": "{n} salva-serie",
   "A streak freeze saved your streak on {date}.": "Un salva-serie ha salvato la tua serie il {date}.",
-  "Play {n} days in a row to earn a streak freeze (you can hold {max}). It keeps your streak alive when you miss a day.": "Gioca {n} giorni di fila per ottenere un salva-serie (puoi averne {max}). Tiene viva la tua serie se salti un giorno."
+  "Play {n} days in a row to earn a streak freeze (you can hold {max}). It keeps your streak alive when you miss a day.": "Gioca {n} giorni di fila per ottenere un salva-serie (puoi averne {max}). Tiene viva la tua serie se salti un giorno.",
+  "Share as image": "Condividi come immagine",
+  "Image saved": "Immagine salvata"
 }

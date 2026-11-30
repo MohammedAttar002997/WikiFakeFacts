@@ -1,4 +1,5 @@
-{# Share a finished quiz. Expects `share` from share_details(): {'url', 'text'}. #}
+{# Share a finished quiz: the link, or the result as a picture (the link preview's card, og_card.py).
+   Expects `share` from share_details(): {'url', 'text', 'image'}. #}
 <div class="wf-card wf-card-pad share-card">
     <div class="section-label mb-2"><i class="bi bi-share-fill text-brand fs-4"></i>{{ _('Share your result') }}</div>
     <p class="small text-muted mb-3">{{ _('Anyone with the link can see your score and take the same quiz.') }}</p>
@@ -8,6 +9,14 @@
                 data-share-text="{{ share.text }}" data-share-url="{{ share.url }}"
                 data-copied-label="{{ _('Link copied!') }}">
             <i class="bi bi-share me-1"></i><span>{{ _('Share') }}</span>
+        </button>
+    </div>
+    <div class="share-image">
+        <img src="{{ share.image }}" alt="{{ share.text }}" width="1200" height="630" loading="lazy">
+        <button type="button" class="btn btn-outline-primary" id="shareImageButton"
+                data-image-url="{{ share.image }}" data-share-text="{{ share.text }}" data-share-url="{{ share.url }}"
+                data-saved-label="{{ _('Image saved') }}">
+            <i class="bi bi-image me-1"></i><span>{{ _('Share as image') }}</span>
         </button>
     </div>
 </div>
@@ -29,6 +38,33 @@
             } catch (e) {
                 input.focus();  // No clipboard access: leave the link selected to copy by hand
             }
+        });
+
+        // The result as a picture: the share sheet with the image attached where the device can share files (phones),
+        // otherwise the picture is saved as a file
+        const imageButton = document.getElementById('shareImageButton');
+        imageButton.addEventListener('click', async () => {
+            const { imageUrl, shareText, shareUrl } = imageButton.dataset;
+            let file;
+            try {
+                const blob = await (await fetch(imageUrl)).blob();
+                file = new File([blob], 'wikifakefact-result.png', { type: 'image/png' });
+            } catch (e) {
+                window.open(imageUrl, '_blank', 'noopener');  // Couldn't fetch it here: open the picture instead
+                return;
+            }
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                try { await navigator.share({ files: [file], title: 'WikiFakeFact', text: shareText + ' ' + shareUrl }); } catch (e) { /* cancelled */ }
+                return;
+            }
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(file);
+            link.download = file.name;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+            imageButton.querySelector('span').textContent = imageButton.dataset.savedLabel;
         });
     })();
 </script>

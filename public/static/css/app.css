@@ -2048,3 +2048,10 @@ details.wf-card > summary { cursor: pointer; list-style-position: inside; }
 .embed-card { padding: 1rem; }
 .embed-card .answer { min-height: 44px; }
 .embed-cta { text-align: center; }
+
+/* ---------- Share as image ---------------------------------------------------------- */
+/* The result picture (the link preview's card) under the share link, with a button to share or save it */
+.share-image { display: flex; flex-direction: column; align-items: center; gap: .75rem; margin-top: 1rem; }
+.share-image img { width: 100%; max-width: 26rem; height: auto; border-radius: 1rem; border: 1px solid var(--wf-border);
+    box-shadow: var(--wf-shadow); }
+.share-image .btn { min-height: 44px; }
