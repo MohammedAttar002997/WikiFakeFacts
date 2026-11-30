@@ -1438,6 +1438,37 @@ mark.diff-fake { background: rgba(239, 68, 68, .16); text-decoration-color: #ef4
 .shared-pct { font-size: 1rem; font-weight: 700; color: var(--wf-muted); letter-spacing: 0; margin-top: .4rem; }
 .profile-hero .kicker { color: #fde68a; }
 .profile-stats.analysis-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* ---------- Charts: entrance (charts.js) ---------------------------------------------------- */
+/* Hidden until the chart scrolls into view (.chart-wait), then played once (.chart-play): the history line draws
+   itself and its dots pop in behind it; the category columns grow up one after another, then their values show.
+   --d is each part's delay in ms. Reduced motion: charts.js never adds .chart-wait, so everything simply shows. */
+.chart-svg.chart-wait .chart-line, .chart-svg.chart-wait .chart-area, .chart-svg.chart-wait .chart-dot,
+.chart-svg.chart-wait .chart-end-label, .chart-svg.chart-wait .chart-bar, .chart-svg.chart-wait .chart-bar-label { opacity: 0; }
+.chart-svg.chart-play .chart-line { stroke-dasharray: 1000; animation: chart-draw 1.4s cubic-bezier(.4, 0, .2, 1) both; }
+.chart-svg.chart-play .chart-area { animation: chart-fade .9s ease .5s both; }
+.chart-svg.chart-play .chart-dot, .chart-svg.chart-play .chart-end-label, .chart-svg.chart-play .chart-bar-label {
+    transform-box: fill-box; transform-origin: center; animation: chart-pop .4s cubic-bezier(.2, 1.4, .4, 1) both;
+    animation-delay: calc(var(--d, 0) * 1ms); }
+.chart-svg.chart-play .chart-bar { transform-box: fill-box; transform-origin: bottom;
+    animation: chart-grow .9s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--d, 0) * 1ms); }
+@keyframes chart-draw { from { stroke-dashoffset: 1000; } to { stroke-dashoffset: 0; } }
+@keyframes chart-fade { from { opacity: 0; } }
+@keyframes chart-pop { from { opacity: 0; transform: scale(0); } }
+@keyframes chart-grow { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: reduce) { .chart-svg * { animation: none !important; } }
+.chart-bar { transition: opacity .15s ease; }
+.chart-svg:has(.chart-bar.is-active) .chart-bar:not(.is-active) { opacity: .45; }
+.chart-bar-label { fill: var(--wf-text); font-size: 12px; font-weight: 800; }
+.chart-cat-label { font-size: 18px; }
+
+/* The per-topic list behind a button under the chart */
+.topic-details { margin-top: 1.5rem; text-align: center; }
+.topic-details > summary { display: inline-flex; align-items: center; list-style: none; min-height: 44px; }
+.topic-details > summary::-webkit-details-marker { display: none; }
+.topic-details > :not(summary) { text-align: start; }
+.topic-details .when-open, .topic-details[open] .when-closed { display: none; }
+.topic-details[open] .when-open { display: inline; }
 .rank-row-me { border-color: rgba(var(--wf-brand-rgb), .55); }
 .daily-banner {
     display: flex;

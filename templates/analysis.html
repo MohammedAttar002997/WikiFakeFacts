@@ -1,7 +1,26 @@
 {% extends "base.html" %}
 
 {% block title %}{{ _('My Progress') }} · WikiFakeFact{% endblock %}
-{% from "_macros.html" import avatar %}
+
+{% block scripts %}
+{% if category_data %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+    // A column per category, each in its own colour, growing in when the chart scrolls into view (charts.js)
+    (function () {
+        const colors = ['#e5484d', '#3b82f6', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899', '#06b6d4', '#f97316', '#84cc16', '#6366f1', '#14b8a6', '#94a3b8'];
+        const columns = [{% for c in category_data %}{{ {
+            'pct': c.accuracy, 'label': CATEGORY_EMOJI.get(c.category, '🔎'),
+            'value': c.accuracy ~ '%  (' ~ c.correct ~ ' / ' ~ c.questions ~ ')',
+            'title': _('Other topics') if c.category == 'Other topics' else _(c.category),
+            'sub': _n('{n} game', '{n} games', c.games)|string}|tojson }},{% endfor %}];
+        WFCharts.bars(document.getElementById('categoryChart'),
+                      columns.map((c, i) => ({ ...c, color: colors[i % colors.length] })));
+    })();
+</script>
+{% endif %}
+{% endblock %}
+{% from "_macros.html" import avatar, CATEGORY_EMOJI %}
 
 {% block content %}
 {% set total_games = analysis_data|sum(attribute='games_played') %}
@@ -134,8 +153,25 @@
         </div>
         {% endif %}
 
+        {# Accuracy per category as columns that grow in when the card comes into view (app.css, "Category chart");
+           the per-topic list sits behind the button below it #}
         <div class="wf-card wf-card-pad">
-            <div class="section-label"><i class="bi bi-bar-chart-fill text-brand fs-4"></i>{{ _('Topic Breakdown') }}</div>
+            <div class="section-label"><i class="bi bi-bar-chart-fill text-brand fs-4"></i>{{ _('Accuracy by category') }}</div>
+            {# Drawn by charts.js like the Quiz history chart, a colour per category; the list is what screen readers get #}
+            <div class="history-chart" id="categoryChart" tabindex="0" role="img" aria-label="{{ _('Accuracy by category') }}"></div>
+            <ul class="visually-hidden">
+                {% for c in category_data %}
+                {# progress_chart.OTHER groups custom and any-topic quizzes #}
+                {% set name = _('Other topics') if c.category == 'Other topics' else _(c.category) %}
+                <li>{{ name }}: {{ c.accuracy }}% · {{ _n('{n} game', '{n} games', c.games) }}</li>
+                {% endfor %}
+            </ul>
+
+            <details class="topic-details">
+                <summary class="btn btn-outline-primary">
+                    <i class="bi bi-list-ul me-1" aria-hidden="true"></i><span class="when-closed">{{ _('See topic breakdown') }}</span><span class="when-open">{{ _('Hide topic breakdown') }}</span>
+                </summary>
+            <div class="section-label mt-4"><i class="bi bi-list-ul text-brand fs-4"></i>{{ _('Topic Breakdown') }}</div>
             <div class="d-flex flex-column gap-3">
                 {% for data in analysis_data %}
                 {% set meter = 'meter-good' if data.avg_percentage >= 80 else ('meter-mid' if data.avg_percentage >= 50 else 'meter-low') %}
@@ -154,6 +190,7 @@
                 </div>
                 {% endfor %}
             </div>
+            </details>
         </div>
 
         <div class="d-flex flex-column flex-sm-row justify-content-center gap-3 mt-4">
