@@ -1532,6 +1532,28 @@ mark.diff-fake { background: rgba(239, 68, 68, .16); text-decoration-color: #ef4
 .streak-chip.is-active { background: rgba(245, 158, 11, .15); border-color: transparent; color: #b45309; }
 [data-bs-theme="dark"] .streak-chip.is-active { color: #fbbf24; }
 .badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .75rem; }
+
+/* ---------- Profile ------------------------------------------------------------ */
+/* The player on a purple card: photo, name, white glass pills and the follow button; then four stats in a row */
+.profile-screen { max-width: 52rem; }
+.profile-hero {
+    margin-bottom: 1.5rem;
+    padding: 2rem 1.5rem;
+    border-radius: 1.75rem;
+    color: #fff;
+    background: linear-gradient(135deg, var(--wf-hero-from), var(--wf-hero-to));
+    box-shadow: var(--wf-shadow-lg);
+}
+@media (min-width: 768px) { .profile-hero { padding: 2rem 2.25rem; } }
+.profile-hero .avatar { box-shadow: 0 0 0 4px rgba(255, 255, 255, .35); }
+.profile-name { font-size: clamp(1.8rem, 5vw, 2.5rem); font-weight: 800; margin-bottom: .6rem; }
+.profile-you { font-size: 1rem; font-weight: 600; opacity: .85; }
+.profile-hero .chip { background: rgba(255, 255, 255, .16); border-color: rgba(255, 255, 255, .28); color: #fff; }
+.profile-hero .follow-btn.btn-primary { background: #fff; border-color: #fff; color: #5b21b6; }
+.profile-hero .follow-btn.btn-outline-secondary { color: #fff; border-color: rgba(255, 255, 255, .6); }
+.profile-hero .follow-btn.btn-outline-secondary:hover { background: rgba(255, 255, 255, .15); }
+.profile-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin-bottom: 1.5rem; }
+@media (min-width: 768px) { .profile-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .badge-tile {
     text-align: center;
     padding: 1rem .75rem;
