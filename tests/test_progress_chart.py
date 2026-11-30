@@ -27,8 +27,9 @@ def test_progress_page_shows_the_chart_and_hides_the_topic_list_behind_a_button(
     client = login('Player')
     play_quiz(client, answers(2, 3), category='2')
     html = client.get('/analysis').get_data(as_text=True)
-    chart = html[html.index('class="cat-chart"'):html.index('</div><!-- /cat-chart -->')]
-    assert 'Animals' in chart and '--h:67' in chart and '1 game' in chart
+    # charts.js draws the columns from the page's data; screen readers get the same values as a list
+    assert 'id="categoryChart"' in html and 'js/charts.js' in html and 'WFCharts.bars' in html
+    assert '"pct": 67' in html and 'Animals: 67% · 1 game' in html
     # The per-topic list is still there, inside a closed <details> with a button-like summary
     details = html[html.index('<details class="topic-details">'):html.index('</details>')]
     assert 'See topic breakdown' in details and 'Topic Breakdown' in details and 'meter' in details

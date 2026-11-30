@@ -1439,40 +1439,28 @@ mark.diff-fake { background: rgba(239, 68, 68, .16); text-decoration-color: #ef4
 .profile-hero .kicker { color: #fde68a; }
 .profile-stats.analysis-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
-/* ---------- Category chart (My Progress) ---------------------------------------------------- */
-/* A column per category the player has played: the columns grow up to the accuracy, one after another, when the
-   card scrolls into view (app.js adds .in). Many categories scroll sideways in the chart's own box. */
-.cat-chart { display: flex; gap: .5rem; overflow-x: auto; padding: 1.75rem .25rem .25rem; }
-.cat-col { flex: 1 0 3.75rem; max-width: 7rem; display: flex; flex-direction: column; align-items: center; text-align: center; }
-.cat-col:first-child { margin-inline-start: auto; }
-.cat-col:last-child { margin-inline-end: auto; }
-.cat-plot {
-    position: relative;
-    width: 100%;
-    height: 11rem;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    border-bottom: 2px solid var(--wf-border);
-    /* Faint lines at 50% and 100% */
-    background: linear-gradient(var(--wf-border), var(--wf-border)) 0 0 / 100% 1px no-repeat,
-                linear-gradient(var(--wf-border), var(--wf-border)) 0 50% / 100% 1px no-repeat;
-}
-.cat-bar {
-    position: relative;
-    width: 62%;
-    min-height: 4px;
-    height: calc(var(--h) * 1%);
-    border-radius: .7rem .7rem .25rem .25rem;
-}
-.js .cat-col .cat-bar { height: 0; transition: height 1s cubic-bezier(.2, .8, .2, 1) calc(var(--i, 0) * 120ms + 150ms); }
-.js .cat-col.in .cat-bar { height: calc(var(--h) * 1%); }
-.cat-value { position: absolute; bottom: calc(100% + .3rem); left: 50%; transform: translateX(-50%); font-size: .85rem;
-    font-weight: 800; white-space: nowrap; color: var(--wf-text); }
-.cat-emoji { font-size: 1.4rem; line-height: 1; margin-top: .55rem; }
-.cat-name { font-size: .78rem; font-weight: 600; line-height: 1.2; margin-top: .25rem; overflow-wrap: anywhere; }
-.cat-games { font-size: .72rem; color: var(--wf-muted); }
-@media (prefers-reduced-motion: reduce) { .js .cat-col .cat-bar { transition: none; height: calc(var(--h) * 1%); } }
+/* ---------- Charts: entrance (charts.js) ---------------------------------------------------- */
+/* Hidden until the chart scrolls into view (.chart-wait), then played once (.chart-play): the history line draws
+   itself and its dots pop in behind it; the category columns grow up one after another, then their values show.
+   --d is each part's delay in ms. Reduced motion: charts.js never adds .chart-wait, so everything simply shows. */
+.chart-svg.chart-wait .chart-line, .chart-svg.chart-wait .chart-area, .chart-svg.chart-wait .chart-dot,
+.chart-svg.chart-wait .chart-end-label, .chart-svg.chart-wait .chart-bar, .chart-svg.chart-wait .chart-bar-label { opacity: 0; }
+.chart-svg.chart-play .chart-line { stroke-dasharray: 1000; animation: chart-draw 1.4s cubic-bezier(.4, 0, .2, 1) both; }
+.chart-svg.chart-play .chart-area { animation: chart-fade .9s ease .5s both; }
+.chart-svg.chart-play .chart-dot, .chart-svg.chart-play .chart-end-label, .chart-svg.chart-play .chart-bar-label {
+    transform-box: fill-box; transform-origin: center; animation: chart-pop .4s cubic-bezier(.2, 1.4, .4, 1) both;
+    animation-delay: calc(var(--d, 0) * 1ms); }
+.chart-svg.chart-play .chart-bar { transform-box: fill-box; transform-origin: bottom;
+    animation: chart-grow .9s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--d, 0) * 1ms); }
+@keyframes chart-draw { from { stroke-dashoffset: 1000; } to { stroke-dashoffset: 0; } }
+@keyframes chart-fade { from { opacity: 0; } }
+@keyframes chart-pop { from { opacity: 0; transform: scale(0); } }
+@keyframes chart-grow { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: reduce) { .chart-svg * { animation: none !important; } }
+.chart-bar { transition: opacity .15s ease; }
+.chart-svg:has(.chart-bar.is-active) .chart-bar:not(.is-active) { opacity: .45; }
+.chart-bar-label { fill: var(--wf-text); font-size: 12px; font-weight: 800; }
+.chart-cat-label { font-size: 18px; }
 
 /* The per-topic list behind a button under the chart */
 .topic-details { margin-top: 1.5rem; text-align: center; }
