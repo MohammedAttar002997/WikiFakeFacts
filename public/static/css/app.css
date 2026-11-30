@@ -977,6 +977,28 @@ h1, h2, h3, h4, .fw-black { font-weight: 700; letter-spacing: -0.01em; }
     transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
 }
 .player-card:hover { transform: translateY(-5px); box-shadow: var(--wf-shadow-lg); border-color: rgba(var(--wf-brand-rgb), .5); color: inherit; }
+/* New design: the players grid; cards rise in one after another, your own card is tinted, the counts are small pills */
+.players-screen { max-width: 64rem; margin: 0 auto; }
+.players-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+.players-empty { grid-column: 1 / -1; }
+.player-card { border-radius: 1.5rem; }
+.player-card.is-me { background: var(--wf-brand-soft); border-color: rgba(var(--wf-brand-rgb), .35); }
+.player-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem; margin-bottom: 1rem; }
+.player-stat { display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .65rem; border-radius: 999px; font-size: .8rem;
+    font-weight: 600; color: var(--wf-muted); background: var(--wf-surface-2); border: 1px solid var(--wf-border); }
+.player-card.is-me .player-stat { background: var(--wf-surface); }
+/* Phones: each card is a compact row (photo left, name and counts beside it, the score bar below), so a long list
+   doesn't take a screen per player */
+@media (max-width: 576px) {
+    .player-card { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .2rem 1rem;
+        padding: 1rem 1.25rem; text-align: start; }
+    .player-card .avatar { --size: 3.25rem; grid-row: span 2; margin: 0 !important; }
+    .player-card h2 { margin: 0 !important; }
+    .player-card .player-stats { justify-content: flex-start; margin: 0; }
+    .player-card > .d-flex { grid-column: 1 / -1; margin-top: .6rem; }
+    .player-card > .meter { grid-column: 1 / -1; }
+}
+.friends-counts { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin: -1rem 0 2rem; }
 
 .meter {
     height: .6rem;
