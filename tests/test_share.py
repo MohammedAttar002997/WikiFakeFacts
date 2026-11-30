@@ -99,3 +99,14 @@ def test_shared_link_dies_with_the_account(login, app, app_ctx):
     sign_in_as(client, 'Phoenix')
     client.post('/account/delete', data={'pin': '1234', 'confirm': '1'})
     assert app.test_client().get(url.split('localhost')[-1]).status_code == 404
+
+
+def test_results_offer_the_result_as_a_picture(login, app_ctx):
+    client = login('Phoenix')
+    html = play_quiz(client, answers(2, 3))
+    code = QuizSession.query.one().share_code
+    # The picture is the link preview's card: shown in the share card, with a button that shares or saves it
+    assert f'<img src="/r/{code}/card.png"' in html and f'data-image-url="/r/{code}/card.png"' in html
+    assert 'Share as image' in html
+    response = client.get(f'/r/{code}/card.png')
+    assert response.status_code == 200 and response.mimetype == 'image/png'
