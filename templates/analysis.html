@@ -69,10 +69,16 @@
                     <span class="chip streak-chip{% if current_streak %} is-active{% endif %}">
                         🔥 {{ _n('{n}-day streak', '{n}-day streak', current_streak) }}{% if current_streak and not played_today %} &middot; {{ _('play today to keep it') }}{% endif %}
                     </span>
+                    <span class="chip freeze-chip{% if freezes %} is-active{% endif %}">🧊 {{ _n('{n} streak freeze', '{n} streak freezes', freezes) }}</span>
                     <span class="chip">{{ _('Best: {days}').format(days=_n('{n} day', '{n} days', best_streak)) }}</span>
                     <span class="chip">{{ _('{earned} / {total} badges').format(earned=earned_badges|length, total=badges|length) }}</span>
                 </div>
             </div>
+            {# Streak freezes (streaks.py): how to earn them, and a word when one saved the streak lately #}
+            <p class="small text-muted mb-3 freeze-note">
+                {% if recent_freeze %}<strong class="text-body">🧊 {{ _('A streak freeze saved your streak on {date}.').format(date=recent_freeze|date) }}</strong><br>{% endif %}
+                {{ _('Play {n} days in a row to earn a streak freeze (you can hold {max}). It keeps your streak alive when you miss a day.').format(n=freeze_every, max=max_freezes) }}
+            </p>
             <div class="badge-grid">
                 {% for badge in badges %}
                 {% set earned_at = earned_badges.get(badge.key) %}

@@ -1,11 +1,11 @@
 """Badges and daily play streaks, worked out from a player's finished quizzes."""
-from datetime import timedelta
 
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
 from default_text import TOPICS
 from models import db, utcnow, PlayerFake, Score, QuizSession, UserBadge
+from streaks import streak_status
 
 TOPIC_CATEGORY = {topic: category for category, topics in TOPICS.items() for topic in topics}
 
@@ -31,19 +31,10 @@ BADGES_BY_KEY = {b['key']: b for b in BADGES}
 
 
 def compute_streaks(play_dates, today=None):
-    """(current, best) runs of consecutive days with at least one finished quiz.
-
-    The current streak is still alive if the last play was today or yesterday."""
-    today = today or utcnow().date()
-    days = sorted(set(play_dates))
-    best = run = 0
-    previous = None
-    for day in days:
-        run = run + 1 if previous and day - previous == timedelta(days=1) else 1
-        best = max(best, run)
-        previous = day
-    current = run if days and today - days[-1] <= timedelta(days=1) else 0
-    return current, best
+    """(current, best) runs of days with at least one finished quiz. Streak freezes (streaks.py) cover missed days,
+    so a run goes on over a day a freeze saved; the current streak is alive while the player can still play today."""
+    status = streak_status(play_dates, today or utcnow().date())
+    return status.current, status.best
 
 
 def earned_badge_keys(scores, daily_completed, today=None, most_event_quizzes=0, fakes_written=0, players_fooled=0,
@@ -131,7 +122,13 @@ def award_badges(user):
     return [BADGES_BY_KEY[key] for key in new_keys]
 
 
+def player_streak_status(user):
+    """The player's full streak status (streaks.Streak): current, best, freezes held and the days they saved."""
+    timestamps = [t for (t,) in db.session.query(Score.timestamp).filter_by(user_id=user.id)]
+    return streak_status([t.date() for t in timestamps if t], utcnow().date())
+
+
 def player_streaks(user):
     """(current, best) streaks for a player."""
-    timestamps = [t for (t,) in db.session.query(Score.timestamp).filter_by(user_id=user.id)]
-    return compute_streaks([t.date() for t in timestamps if t])
+    status = player_streak_status(user)
+    return status.current, status.best

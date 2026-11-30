@@ -774,5 +774,9 @@
   "Accuracy by category": "Precisione per categoria",
   "Other topics": "Altri argomenti",
   "See topic breakdown": "Vedi il dettaglio per argomento",
-  "Hide topic breakdown": "Nascondi il dettaglio per argomento"
+  "Hide topic breakdown": "Nascondi il dettaglio per argomento",
+  "{n} streak freeze": "{n} salva-serie",
+  "{n} streak freezes": "{n} salva-serie",
+  "A streak freeze saved your streak on {date}.": "Un salva-serie ha salvato la tua serie il {date}.",
+  "Play {n} days in a row to earn a streak freeze (you can hold {max}). It keeps your streak alive when you miss a day.": "Gioca {n} giorni di fila per ottenere un salva-serie (puoi averne {max}). Tiene viva la tua serie se salti un giorno."
 }

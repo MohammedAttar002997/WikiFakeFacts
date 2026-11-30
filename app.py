@@ -37,7 +37,8 @@ from translations import (UI_LANGUAGES, current_language, format_date, template_
 from content_extractor import (MAX_CONTENT_CHARS, ContentError, extract_text_from_upload, extract_text_from_url,
                                validate_content_length)
 from chatbot import get_chatbot_response  # noqa: F401  (views/help_chat.py calls it through here, so tests can stub it)
-from badges import BADGES, BADGES_BY_KEY, award_badges, compute_streaks, player_streaks
+from badges import BADGES, BADGES_BY_KEY, award_badges, compute_streaks, player_streak_status, player_streaks
+from streaks import FREEZE_EVERY, MAX_FREEZES, streak_status
 from rating import rank as rank_players
 from og_card import result_card
 import ready_pool
@@ -2043,13 +2044,14 @@ def player_profile(user_id):
     player = db.get_or_404(User, user_id)
     scores = Score.query.filter_by(user_id=player.id).all()
     topic_stats = get_topic_stats(scores)
-    current_streak, best_streak = compute_streaks([s.timestamp.date() for s in scores if s.timestamp])
+    streak = streak_status([s.timestamp.date() for s in scores if s.timestamp], utcnow().date())
+    current_streak, best_streak = streak.current, streak.best
     earned = {b.badge: b.earned_at for b in UserBadge.query.filter_by(user_id=player.id)}
     return render_template('profile.html', player=player,
                            games_played=len(scores),
                            avg_score=sum(s.percentage for s in scores) / len(scores) if scores else None,
                            best_topic=topic_stats[0] if topic_stats else None,
-                           current_streak=current_streak, best_streak=best_streak,
+                           current_streak=current_streak, best_streak=best_streak, freezes=streak.freezes,
                            earned_badges=[(badge, earned[badge['key']]) for badge in BADGES if badge['key'] in earned],
                            total_badges=len(BADGES),
                            is_me=current_user() is not None and current_user().id == player.id)
@@ -2118,7 +2120,10 @@ def analysis(user_id=None):
     # Players who finished quizzes before badges existed get theirs on their next visit
     flash_new_badges(user)
     earned = {b.badge: b.earned_at for b in UserBadge.query.filter_by(user_id=user.id)}
-    current_streak, best_streak = player_streaks(user)
+    streak = player_streak_status(user)
+    current_streak, best_streak = streak.current, streak.best
+    # A freeze that saved a day in the last week gets a word of its own
+    recent_freeze = next((d for d in reversed(streak.frozen_days) if (utcnow().date() - d).days <= 7), None)
 
     # The chart's columns: accuracy per category, in the setup page's order (progress_chart.py)
     category_data = category_breakdown([(s.topic, s.score, s.total_questions) for s in user_scores],
@@ -2132,6 +2137,8 @@ def analysis(user_id=None):
                            practice_topic=practice_topic,
                            badges=BADGES, earned_badges=earned,
                            current_streak=current_streak, best_streak=best_streak,
+                           freezes=streak.freezes, recent_freeze=recent_freeze, freeze_every=FREEZE_EVERY,
+                           max_freezes=MAX_FREEZES,
                            played_today=user_scores[-1].timestamp.date() == utcnow().date(),
                            profile_user=user)
 
