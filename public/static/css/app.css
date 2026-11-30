@@ -1438,6 +1438,49 @@ mark.diff-fake { background: rgba(239, 68, 68, .16); text-decoration-color: #ef4
 .shared-pct { font-size: 1rem; font-weight: 700; color: var(--wf-muted); letter-spacing: 0; margin-top: .4rem; }
 .profile-hero .kicker { color: #fde68a; }
 .profile-stats.analysis-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* ---------- Category chart (My Progress) ---------------------------------------------------- */
+/* A column per category the player has played: the columns grow up to the accuracy, one after another, when the
+   card scrolls into view (app.js adds .in). Many categories scroll sideways in the chart's own box. */
+.cat-chart { display: flex; gap: .5rem; overflow-x: auto; padding: 1.75rem .25rem .25rem; }
+.cat-col { flex: 1 0 3.75rem; max-width: 7rem; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.cat-col:first-child { margin-inline-start: auto; }
+.cat-col:last-child { margin-inline-end: auto; }
+.cat-plot {
+    position: relative;
+    width: 100%;
+    height: 11rem;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    border-bottom: 2px solid var(--wf-border);
+    /* Faint lines at 50% and 100% */
+    background: linear-gradient(var(--wf-border), var(--wf-border)) 0 0 / 100% 1px no-repeat,
+                linear-gradient(var(--wf-border), var(--wf-border)) 0 50% / 100% 1px no-repeat;
+}
+.cat-bar {
+    position: relative;
+    width: 62%;
+    min-height: 4px;
+    height: calc(var(--h) * 1%);
+    border-radius: .7rem .7rem .25rem .25rem;
+}
+.js .cat-col .cat-bar { height: 0; transition: height 1s cubic-bezier(.2, .8, .2, 1) calc(var(--i, 0) * 120ms + 150ms); }
+.js .cat-col.in .cat-bar { height: calc(var(--h) * 1%); }
+.cat-value { position: absolute; bottom: calc(100% + .3rem); left: 50%; transform: translateX(-50%); font-size: .85rem;
+    font-weight: 800; white-space: nowrap; color: var(--wf-text); }
+.cat-emoji { font-size: 1.4rem; line-height: 1; margin-top: .55rem; }
+.cat-name { font-size: .78rem; font-weight: 600; line-height: 1.2; margin-top: .25rem; overflow-wrap: anywhere; }
+.cat-games { font-size: .72rem; color: var(--wf-muted); }
+@media (prefers-reduced-motion: reduce) { .js .cat-col .cat-bar { transition: none; height: calc(var(--h) * 1%); } }
+
+/* The per-topic list behind a button under the chart */
+.topic-details { margin-top: 1.5rem; text-align: center; }
+.topic-details > summary { display: inline-flex; align-items: center; list-style: none; min-height: 44px; }
+.topic-details > summary::-webkit-details-marker { display: none; }
+.topic-details > :not(summary) { text-align: start; }
+.topic-details .when-open, .topic-details[open] .when-closed { display: none; }
+.topic-details[open] .when-open { display: inline; }
 .rank-row-me { border-color: rgba(var(--wf-brand-rgb), .55); }
 .daily-banner {
     display: flex;

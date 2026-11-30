@@ -30,6 +30,7 @@ from data import get_ai_response, get_ai_analysis, AIAnalysis
 # Used by views/fakes.py as core.*, so tests stub them here
 from data import article_text, check_player_fake  # noqa: F401
 from data import check_topic_audience, resolve_topic, suggest_topics
+from progress_chart import category_breakdown
 from default_text import CATEGORIES, MENU, TOPICS, ALL_TOPICS, SURPRISE, GAME_LENGTH_OPTIONS, DIFFICULTY_OPTIONS, LANGUAGE_OPTIONS, LEADERBOARD_PERIODS
 from translations import (UI_LANGUAGES, current_language, format_date, template_context, template_globals, translate as _,
                           translate_plural as _n)
@@ -2119,8 +2120,13 @@ def analysis(user_id=None):
     earned = {b.badge: b.earned_at for b in UserBadge.query.filter_by(user_id=user.id)}
     current_streak, best_streak = player_streaks(user)
 
+    # The chart's columns: accuracy per category, in the setup page's order (progress_chart.py)
+    category_data = category_breakdown([(s.topic, s.score, s.total_questions) for s in user_scores],
+                                       {name: TOPICS.get(name, []) for name in CATEGORIES.values()})
+
     return render_template('analysis.html',
                            analysis_data=analysis_data,
+                           category_data=category_data,
                            ai_analysis=ai_analysis,
                            games_to_coaching=games_to_coaching,
                            practice_topic=practice_topic,

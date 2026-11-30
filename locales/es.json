@@ -770,5 +770,9 @@
   "What should I play next?": "¿Qué debería jugar ahora?",
   "Please try a smaller picture.": "Prueba con una imagen más pequeña.",
   "{n} player today": "{n} jugador hoy",
-  "{n} players today": "{n} jugadores hoy"
+  "{n} players today": "{n} jugadores hoy",
+  "Accuracy by category": "Aciertos por categoría",
+  "Other topics": "Otros temas",
+  "See topic breakdown": "Ver desglose por tema",
+  "Hide topic breakdown": "Ocultar desglose por tema"
 }

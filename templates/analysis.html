@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block title %}{{ _('My Progress') }} · WikiFakeFact{% endblock %}
-{% from "_macros.html" import avatar %}
+{% from "_macros.html" import avatar, CATEGORY_EMOJI %}
 
 {% block content %}
 {% set total_games = analysis_data|sum(attribute='games_played') %}
@@ -134,8 +134,30 @@
         </div>
         {% endif %}
 
+        {# Accuracy per category as columns that grow in when the card comes into view (app.css, "Category chart");
+           the per-topic list sits behind the button below it #}
         <div class="wf-card wf-card-pad">
-            <div class="section-label"><i class="bi bi-bar-chart-fill text-brand fs-4"></i>{{ _('Topic Breakdown') }}</div>
+            <div class="section-label"><i class="bi bi-bar-chart-fill text-brand fs-4"></i>{{ _('Accuracy by category') }}</div>
+            <div class="cat-chart">
+                {% for c in category_data %}
+                {% set meter = 'meter-good' if c.accuracy >= 80 else ('meter-mid' if c.accuracy >= 50 else 'meter-low') %}
+                {# progress_chart.OTHER groups custom and any-topic quizzes #}
+                {% set name = _('Other topics') if c.category == 'Other topics' else _(c.category) %}
+                <div class="cat-col" data-reveal style="--h:{{ c.accuracy }}; --i:{{ loop.index0 }}"
+                     role="img" aria-label="{{ name }}: {{ c.accuracy }}% · {{ _n('{n} game', '{n} games', c.games) }}">
+                    <div class="cat-plot"><span class="cat-bar {{ meter }}"><b class="cat-value">{{ c.accuracy }}%</b></span></div>
+                    <span class="cat-emoji" aria-hidden="true">{{ CATEGORY_EMOJI.get(c.category, '🔎') }}</span>
+                    <span class="cat-name" aria-hidden="true">{{ name }}</span>
+                    <span class="cat-games" aria-hidden="true">{{ _n('{n} game', '{n} games', c.games) }}</span>
+                </div>
+                {% endfor %}
+            </div><!-- /cat-chart -->
+
+            <details class="topic-details">
+                <summary class="btn btn-outline-primary">
+                    <i class="bi bi-list-ul me-1" aria-hidden="true"></i><span class="when-closed">{{ _('See topic breakdown') }}</span><span class="when-open">{{ _('Hide topic breakdown') }}</span>
+                </summary>
+            <div class="section-label mt-4"><i class="bi bi-list-ul text-brand fs-4"></i>{{ _('Topic Breakdown') }}</div>
             <div class="d-flex flex-column gap-3">
                 {% for data in analysis_data %}
                 {% set meter = 'meter-good' if data.avg_percentage >= 80 else ('meter-mid' if data.avg_percentage >= 50 else 'meter-low') %}
@@ -154,6 +176,7 @@
                 </div>
                 {% endfor %}
             </div>
+            </details>
         </div>
 
         <div class="d-flex flex-column flex-sm-row justify-content-center gap-3 mt-4">
