@@ -775,6 +775,10 @@
   "Other topics": "Andere Themen",
   "See topic breakdown": "Themen im Detail ansehen",
   "Hide topic breakdown": "Themen-Details ausblenden",
+  "{n} streak freeze": "{n} Serienschutz",
+  "{n} streak freezes": "{n} Serienschutze",
+  "A streak freeze saved your streak on {date}.": "Ein Serienschutz hat deine Serie am {date} gerettet.",
+  "Play {n} days in a row to earn a streak freeze (you can hold {max}). It keeps your streak alive when you miss a day.": "Spiel {n} Tage am Stück, um einen Serienschutz zu bekommen (du kannst {max} haben). Er hält deine Serie, wenn du einen Tag verpasst.",
   "Share as image": "Als Bild teilen",
   "Image saved": "Bild gespeichert"
 }

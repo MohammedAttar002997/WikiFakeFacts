@@ -1548,6 +1548,11 @@ mark.diff-fake { background: rgba(239, 68, 68, .16); text-decoration-color: #ef4
 /* ---------- Badges & streaks -------------------------------------------------- */
 .streak-chip.is-active { background: rgba(245, 158, 11, .15); border-color: transparent; color: #b45309; }
 [data-bs-theme="dark"] .streak-chip.is-active { color: #fbbf24; }
+/* Streak freezes (streaks.py): an icy chip when the player holds one */
+.freeze-chip.is-active { background: rgba(56, 189, 248, .14); border-color: rgba(56, 189, 248, .45); color: #0369a1; }
+[data-bs-theme="dark"] .freeze-chip.is-active { color: #7dd3fc; }
+.freeze-count { margin-top: .3rem; font-size: .75rem; font-weight: 700; color: #0369a1; }
+[data-bs-theme="dark"] .freeze-count { color: #7dd3fc; }
 .badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .75rem; }
 
 /* ---------- Profile ------------------------------------------------------------ */

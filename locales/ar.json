@@ -775,6 +775,10 @@
   "Other topics": "مواضيع أخرى",
   "See topic breakdown": "عرض التفاصيل حسب الموضوع",
   "Hide topic breakdown": "إخفاء التفاصيل حسب الموضوع",
+  "{n} streak freeze": "حماية السلسلة: {n}",
+  "{n} streak freezes": "حماية السلسلة: {n}",
+  "A streak freeze saved your streak on {date}.": "أنقذت حماية السلسلة سلسلتك يوم {date}.",
+  "Play {n} days in a row to earn a streak freeze (you can hold {max}). It keeps your streak alive when you miss a day.": "العب {n} أيام متتالية لتحصل على حماية للسلسلة (يمكنك الاحتفاظ بـ {max}). تحافظ على سلسلتك إذا فاتك يوم.",
   "Share as image": "مشاركة كصورة",
   "Image saved": "تم حفظ الصورة"
 }
