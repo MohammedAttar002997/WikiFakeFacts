@@ -1837,15 +1837,18 @@ details.wf-card > summary { cursor: pointer; list-style-position: inside; }
 /* Weekly league: the ladder of leagues and the lines where the moving zones begin and end */
 .league-ladder { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
 .league-step { display: flex; flex-direction: column; align-items: center; gap: .1rem; padding: .6rem .25rem; text-align: center;
-    border-radius: 1rem; border: 2px solid var(--wf-border); background: var(--wf-surface); opacity: .6; font-size: .9rem;
+    border-radius: 1.25rem; border: 1.5px solid var(--wf-border); background: var(--wf-surface); opacity: .6; font-size: .9rem;
     overflow-wrap: anywhere; }
-.league-step.is-mine { opacity: 1; border-color: var(--wf-brand); background: var(--wf-brand-soft); }
+.league-step.is-mine { opacity: 1; border-color: var(--wf-brand); background: var(--wf-brand-soft); box-shadow: 0 0 0 3px rgba(var(--wf-brand-rgb), .2); }
 .league-icon { font-size: 1.6rem; line-height: 1.2; }
 .league-line { display: flex; align-items: center; gap: .4rem; font-size: .8rem; font-weight: 800; text-transform: uppercase;
     letter-spacing: .06em; }
 .league-line::after { content: ""; flex: 1 1 auto; border-top: 2px dashed currentColor; opacity: .5; }
 .league-line.is-up { color: #059669; }
 .league-line.is-down { color: #e11d48; }
+/* Inside the group's one-card list the zone lines get the rows' side padding */
+.rank-list .league-line { padding: .35rem 1.25rem; }
+.rank-list .league-line + .rank-row { border-top: 0; }
 .rank-row.league-up { box-shadow: inset 4px 0 0 #059669; }
 .rank-row.league-down { box-shadow: inset 4px 0 0 #e11d48; }
 [dir="rtl"] .rank-row.league-up { box-shadow: inset -4px 0 0 #059669; }
@@ -1989,6 +1992,10 @@ details.wf-card > summary { cursor: pointer; list-style-position: inside; }
 .fake-row:hover, .fake-row:focus-visible { border-color: var(--wf-brand); color: inherit; }
 .fake-row .btn { pointer-events: none; min-height: 36px; }
 .fake-row > .flex-grow-1 { min-width: 0; }  /* Lets the long topic and subtitle truncate instead of widening the page */
+/* New design: the fakes as rows of one card, like the rankings */
+.fake-list .fake-row { border-radius: 0; }
+.fake-list .fake-row + .fake-row { border-top: 1px solid var(--wf-border); }
+.fake-list .fake-row:hover, .fake-list .fake-row:focus-visible { background: var(--wf-surface-2); }
 
 /* ---------- Practice your mistakes (history and results) --------------------- */
 .practice-card { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; text-align: start; }

@@ -2,15 +2,16 @@
 
 {# The weekly league (views/leagues.py): the player's group this week, with who is moving up and down. #}
 {% block title %}{{ _('League') }} · WikiFakeFact{% endblock %}
-{% from "_macros.html" import avatar, finn %}
+{% from "_macros.html" import avatar, finn, reveal_words %}
 
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-lg-9">
+{# New design: the ladder of leagues, then the player's group as one card with a row per player (app.css,
+   "Leagues") #}
+<div class="challenge-screen">
         {% include "_challenge_switch.html" %}
         <div class="page-head">
             <span class="eyebrow"><i class="bi bi-trophy-fill"></i> {{ _n('{n} day left this week', '{n} days left this week', days_left) }}</span>
-            <h1>{{ _('Weekly league') }}</h1>
+            <h1 class="reveal-words">{{ reveal_words(_('Weekly league')) }}</h1>
             <p>{{ _('Every finished game this week earns league points. On Sunday night the top players of each group move up a league and the last ones move down.') }}</p>
         </div>
 
@@ -45,16 +46,16 @@
             <a href="{{ url_for('setup') }}" class="btn btn-primary btn-lg"><i class="bi bi-play-fill me-1"></i>{{ _('Play now') }}</a>
         </div>
         {% else %}
-        <div class="wf-card p-3 p-md-4">
-            <div class="section-label px-1"><span class="fs-4" aria-hidden="true">{{ icons[tier] }}</span>{{ _('{league} league · your group').format(league=_(tiers[tier])) }}</div>
-            <div class="d-flex flex-column gap-2">
+        <div class="section-label challenge-board-title"><span class="fs-4" aria-hidden="true">{{ icons[tier] }}</span>{{ _('{league} league · your group').format(league=_(tiers[tier])) }}</div>
+        <div class="challenge-board">
+            <div class="rank-list">
                 {% for row in table %}
                 {% set is_me = row.user.id == me.id %}
                 {# A line where the promotion zone ends and where the demotion zone starts #}
                 {% if down and loop.index == table|length - down + 1 %}
                 <div class="league-line is-down"><i class="bi bi-arrow-down" aria-hidden="true"></i>{{ _('Moving down') }}</div>
                 {% endif %}
-                <div class="rank-row{% if is_me %} rank-row-me{% endif %}{% if row.result == 'up' %} league-up{% elif row.result == 'down' %} league-down{% endif %}">
+                <div data-reveal style="--i:{{ [loop.index0, 9]|min }}" class="rank-row{% if is_me %} rank-row-me{% endif %}{% if row.result == 'up' %} league-up{% elif row.result == 'down' %} league-down{% endif %}">
                     <div class="rank">{{ row.rank }}</div>
                     {{ avatar(row.user, 'sm') }}
                     <div class="who">
@@ -86,6 +87,5 @@
                 <li>{{ _('Practice quizzes and class games earn no league points.') }}</li>
             </ul>
         </div>
-    </div>
 </div>
 {% endblock %}
