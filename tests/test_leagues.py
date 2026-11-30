@@ -1,4 +1,5 @@
 """Weekly leagues: joining with the first game, points from the week's scores, moving up and down."""
+import re
 from datetime import datetime, timedelta
 
 import pytest
@@ -103,7 +104,8 @@ def test_the_page_shows_your_group_and_points(login, clock, app_ctx):
     played('Ben', [(HARD, 3)], MONDAY)
     db.session.commit()
     html = client.get('/league').get_data(as_text=True)
-    assert 'Weekly league' in html and 'Bronze' in html
+    # The heading's words sit in their own spans for the word-by-word reveal, so look at the text without the tags
+    assert 'Weekly league' in re.sub(r'<[^>]+>', '', html) and 'Bronze' in html
     ben, ann = html.index('>Ben<'), html.index('>Ann<')
     assert ben < ann  # 60 points beat 30
     assert '>60<' in html and '>30<' in html and 'Moving up' in html
