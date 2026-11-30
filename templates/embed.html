@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macros.html" import reveal_words %}
 
 {# For site owners (views/embed.py): pick the widget's language and theme, copy its code, see a preview. #}
 {% block title %}{{ _('Put WikiFakeFact on your site') }} · WikiFakeFact{% endblock %}
@@ -11,7 +12,7 @@
     <div class="col-lg-10">
         <div class="page-head">
             <span class="eyebrow"><i class="bi bi-code-slash"></i> {{ _('Embed') }}</span>
-            <h1>{{ _('Put WikiFakeFact on your site') }}</h1>
+            <h1 class="reveal-words">{{ reveal_words(_('Put WikiFakeFact on your site')) }}</h1>
             <p>{{ _('A free round of the day for your blog, school page or class website: three true Wikipedia facts and one fake.') }}
                {{ _('It changes every day and needs no account.') }}</p>
         </div>

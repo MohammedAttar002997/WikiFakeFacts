@@ -22,12 +22,11 @@
                 {% if quiz_session.time_limit %}<span class="chip"><i class="bi bi-stopwatch-fill"></i>{{ _('Timed mode') }}</span>{% endif %}
                 {% if score %}<span class="chip">{{ score.timestamp|date }}</span>{% endif %}
             </div>
-            <div class="score-ring mx-auto mb-4" style="--p: {{ percentage }}; --ring: {{ '#10b981' if percentage >= 80 else ('#f59e0b' if percentage >= 50 else '#ef4444') }};"
+            {# The big score, as on the results page, in the verdict colour #}
+            <div class="results-score" style="--ring: {{ '#10b981' if percentage >= 80 else ('#f59e0b' if percentage >= 50 else '#ef4444') }};"
                  role="img" aria-label="{{ quiz_session.score }} / {{ quiz_session.total_questions }}">
-                <div class="inner">
-                    <div class="pct">{{ percentage }}%</div>
-                    <div class="frac"><span dir="ltr">{{ quiz_session.score }} / {{ quiz_session.total_questions }}</span></div>
-                </div>
+                <span dir="ltr"><span class="n">{{ quiz_session.score }}</span><span class="of">/{{ quiz_session.total_questions }}</span></span>
+                <div class="shared-pct">{{ percentage }}%</div>
             </div>
             {% if is_owner %}
             <p class="text-muted">{{ _('This is your result. Send the link to friends to challenge them.') }}</p>
@@ -52,7 +51,7 @@
         {% if challengers %}
         <div class="wf-card p-3 p-md-4 mt-4">
             <div class="section-label px-1"><i class="bi bi-people-fill text-brand fs-4"></i>{{ _('Who took the challenge') }}</div>
-            <div class="d-flex flex-column gap-2">
+            <div class="rank-list rank-list-flat">
                 {% for attempt, challenger in challengers %}
                 <div class="rank-row{% if me and challenger.id == me.id %} rank-row-me{% endif %}">
                     {{ avatar(challenger, 'sm') }}

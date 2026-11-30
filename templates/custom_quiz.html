@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block title %}{{ _('Create Custom Quiz') }} · WikiFakeFact{% endblock %}
-{% from "_macros.html" import length_tiles, difficulty_tiles, language_select %}
+{% from "_macros.html" import length_tiles, difficulty_tiles, language_select, reveal_words %}
 
 {% block content %}
 {% set open_uploads = uploads and request.args.get('tab') == 'uploads' %}
@@ -9,7 +9,7 @@
     <div class="col-lg-9">
         <div class="page-head">
             <span class="eyebrow"><i class="bi bi-file-earmark-plus-fill"></i> {{ _('Bring your own content') }}</span>
-            <h1>{{ _('Create Custom Quiz') }}</h1>
+            <h1 class="reveal-words">{{ reveal_words(_('Create Custom Quiz')) }}</h1>
             <p>{{ _('Turn any document or article into a spot-the-fake challenge.') }}</p>
         </div>
 

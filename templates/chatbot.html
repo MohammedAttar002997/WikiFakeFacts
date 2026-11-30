@@ -2,13 +2,13 @@
 
 {% block title %}{{ _('Help') }} · WikiFakeFact{% endblock %}
 
-{% from "_macros.html" import finn_face %}
+{% from "_macros.html" import finn_face, reveal_words %}
 {% block content %}
 <div class="row justify-content-center">
     <div class="col-lg-10">
         <div class="page-head">
             <span class="eyebrow"><i class="bi bi-chat-heart-fill"></i> {{ _('Assistant') }}</span>
-            <h1>{{ _('How can we help?') }}</h1>
+            <h1 class="reveal-words">{{ reveal_words(_('How can we help?')) }}</h1>
             <p>{{ _('Ask anything about playing WikiFakeFact.') }}</p>
         </div>
 
