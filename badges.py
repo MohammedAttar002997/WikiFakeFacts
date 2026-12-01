@@ -6,6 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from default_text import TOPICS
 from models import db, utcnow, PlayerFake, Score, QuizSession, UserBadge
 from streaks import streak_status
+import packs
 
 TOPIC_CATEGORY = {topic: category for category, topics in TOPICS.items() for topic in topics}
 
@@ -25,6 +26,7 @@ BADGES = [
     {'key': 'comeback', 'icon': '📈', 'name': 'Comeback', 'description': 'Score 80% or more on a topic where you once scored under 50%.'},
     {'key': 'fake_writer', 'icon': '✍️', 'name': 'Fake writer', 'description': 'Share your first player fake.'},
     {'key': 'master_faker', 'icon': '🎭', 'name': 'Master faker', 'description': 'Fool 10 players with your fakes.'},
+    {'key': 'pack_master', 'icon': '📚', 'name': 'Pack master', 'description': 'Play every topic of a topic pack.'},
 ]
 MASTER_FAKER_FOOLED = 10  # Players fooled, over all of a player's fakes
 BADGES_BY_KEY = {b['key']: b for b in BADGES}
@@ -71,6 +73,8 @@ def earned_badge_keys(scores, daily_completed, today=None, most_event_quizzes=0,
         earned.add('explorer')
     if daily_completed:
         earned.add('daily')
+    if packs.finished_any({s.topic for s in scores}):
+        earned.add('pack_master')
     if most_event_quizzes >= 3:
         earned.add('event')
     if own_content_topics is None:

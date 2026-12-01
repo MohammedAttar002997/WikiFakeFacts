@@ -97,6 +97,8 @@ def dynamic_strings():
     strings |= set(outfits.SLOT_NAMES.values()) | {item[1] for items in outfits.SLOTS.values() for item in items}
     from chatbot import QUICK_HELP
     strings |= {suggestion['question'] for suggestion in QUICK_HELP}
+    import packs
+    strings |= {pack['name'] for pack in packs.PACKS}
     return strings
 
 
