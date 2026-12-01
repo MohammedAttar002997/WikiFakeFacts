@@ -2072,3 +2072,15 @@ details.wf-card > summary { cursor: pointer; list-style-position: inside; }
 @media (min-width: 577px) { .recap-topics { grid-template-columns: 1fr 1fr; } }
 .recap-topic { font-size: 1.15rem; font-weight: 700; margin: .2rem 0; overflow-wrap: anywhere; }
 .recap-link { color: #5b21b6; }
+
+/* ---------- Why was I wrong? -------------------------------------------------------- */
+/* Finn's answer under a missed round: his face and a speech bubble */
+.why-answer { display: flex; align-items: flex-start; gap: .6rem; margin-top: .6rem; }
+.why-answer[hidden] { display: none; }
+.why-finn { flex-shrink: 0; width: 2.5rem; height: 2.5rem; }
+.why-finn svg { width: 100%; height: 100%; }
+.why-answer p { flex: 1; min-width: 0; padding: .7rem .9rem; border-radius: 0 1rem 1rem 1rem; background: var(--wf-brand-soft);
+    color: var(--wf-text); font-size: .95rem; line-height: 1.5; }
+[dir="rtl"] .why-answer p { border-radius: 1rem 0 1rem 1rem; }
+.why-answer.is-thinking p { color: var(--wf-muted); font-style: italic; }
+.why-button { min-height: 40px; }
