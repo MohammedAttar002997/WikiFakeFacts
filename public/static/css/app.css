@@ -2056,6 +2056,23 @@ details.wf-card > summary { cursor: pointer; list-style-position: inside; }
     box-shadow: var(--wf-shadow); }
 .share-image .btn { min-height: 44px; }
 
+/* ---------- Weekly recap ------------------------------------------------------------ */
+.recap-range { font-size: .9rem; opacity: .85; margin-top: .2rem; }
+.recap-big { font-size: 1.15rem; font-weight: 600; margin-top: .6rem; }
+.recap-big .n { font-size: clamp(3rem, 12vw, 4.2rem); font-weight: 800; line-height: 1; letter-spacing: -.03em; }
+.recap-sub { opacity: .9; }
+.recap-finn { width: 6rem; flex-shrink: 0; }
+@media (min-width: 768px) { .recap-finn { width: 8rem; } }
+.recap-change { display: inline-block; margin-top: .35rem; padding: .1rem .5rem; border-radius: 999px; font-size: .72rem; font-weight: 700; }
+.recap-change.is-up { color: #047857; background: rgba(16, 185, 129, .14); }
+.recap-change.is-down { color: #b91c1c; background: rgba(239, 68, 68, .12); }
+[data-bs-theme="dark"] .recap-change.is-up { color: #34d399; }
+[data-bs-theme="dark"] .recap-change.is-down { color: #f87171; }
+.recap-topics { display: grid; gap: .75rem; }
+@media (min-width: 577px) { .recap-topics { grid-template-columns: 1fr 1fr; } }
+.recap-topic { font-size: 1.15rem; font-weight: 700; margin: .2rem 0; overflow-wrap: anywhere; }
+.recap-link { color: #5b21b6; }
+
 /* ---------- Why was I wrong? -------------------------------------------------------- */
 /* Finn's answer under a missed round: his face and a speech bubble */
 .why-answer { display: flex; align-items: flex-start; gap: .6rem; margin-top: .6rem; }

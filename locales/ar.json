@@ -783,5 +783,18 @@
   "Image saved": "تم حفظ الصورة",
   "Why was I wrong?": "لماذا أخطأت؟",
   "Finn is thinking…": "فين يفكر…",
-  "Finn couldn't answer right now. Please try again in a moment.": "لم يتمكن فين من الرد الآن. حاول مرة أخرى بعد قليل."
+  "Finn couldn't answer right now. Please try again in a moment.": "لم يتمكن فين من الرد الآن. حاول مرة أخرى بعد قليل.",
+  "Your week": "أسبوعك",
+  "fake spotted": "كذبة مكتشفة",
+  "fakes spotted": "أكاذيب مكتشفة",
+  "in {n} game": "في {n} لعبة",
+  "in {n} games": "في {n} ألعاب",
+  "Accuracy": "الدقة",
+  "Days played": "أيام اللعب",
+  "{change} vs last week": "{change} مقارنة بالأسبوع الماضي",
+  "Day by day": "يومًا بيوم",
+  "Toughest topic": "أصعب موضوع",
+  "Badges this week": "شارات هذا الأسبوع",
+  "No games this week yet": "لا ألعاب هذا الأسبوع بعد",
+  "Play a quiz to start your week.": "العب اختبارًا لتبدأ أسبوعك."
 }

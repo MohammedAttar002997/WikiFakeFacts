@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% from "_macros.html" import finn, reveal_words %}
+
+{# The weekly recap (recap.py, app.recap): the last 7 days on a purple card, four stats with the change from the 7 days
+   before, an animated day-by-day chart (charts.js), the best and toughest topic, and the badges earned. #}
+{% block title %}{{ _('Your week') }} · WikiFakeFact{% endblock %}
+
+{% macro change(value, unit='') -%}
+    {%- if value is not none and value != 0 -%}
+    <span class="recap-change {{ 'is-up' if value > 0 else 'is-down' }}">{{ _('{change} vs last week').format(change=('+' if value > 0 else '−') ~ (value|abs) ~ unit) }}</span>
+    {%- endif -%}
+{%- endmacro %}
+
+{% block content %}
+<div class="challenge-screen">
+    <div class="profile-hero recap-hero">
+        <div class="d-flex align-items-center gap-3">
+            <div class="flex-grow-1 min-w-0">
+                <span class="kicker"><i class="bi bi-calendar-week"></i>{{ _('Your week') }}</span>
+                <div class="recap-range">{{ week.start|date }} – {{ week.end|date }}</div>
+                <div class="recap-big"><span class="n">{{ week.spotted }}</span> {{ _n('fake spotted', 'fakes spotted', week.spotted) }}</div>
+                <div class="recap-sub">{{ _n('in {n} game', 'in {n} games', week.games) }}</div>
+            </div>
+            {{ finn('happy' if week.games else 'think', 'recap-finn') }}
+        </div>
+    </div>
+
+    {% if not week.games %}
+    <div class="wf-card wf-card-pad text-center mb-4">
+        <h2 class="h4 fw-bold">{{ _('No games this week yet') }}</h2>
+        <p class="text-muted">{{ _('Play a quiz to start your week.') }}</p>
+        <a href="/setup" class="btn btn-primary btn-lg"><i class="bi bi-play-fill me-1"></i>{{ _('Play now') }}</a>
+    </div>
+    {% endif %}
+
+    <div class="profile-stats">
+        <div class="stat-tile" data-reveal style="--i:0"><div class="value">{{ week.games }}</div><div class="label">{{ _('Games') }}</div>{{ change(week.games_change) }}</div>
+        <div class="stat-tile" data-reveal style="--i:1"><div class="value text-brand">{{ week.accuracy ~ '%' if week.accuracy is not none else '–' }}</div><div class="label">{{ _('Accuracy') }}</div>{{ change(week.accuracy_change, '%') }}</div>
+        <div class="stat-tile" data-reveal style="--i:2"><div class="value">{{ week.days_played }}<small class="text-muted">/7</small></div><div class="label">{{ _('Days played') }}</div></div>
+        <div class="stat-tile" data-reveal style="--i:3"><div class="value">🔥 {{ streak.current }}</div><div class="label">{{ _('Current streak') }}</div>{% if streak.freezes %}<div class="freeze-count">🧊 {{ _n('{n} streak freeze', '{n} streak freezes', streak.freezes) }}</div>{% endif %}</div>
+    </div>
+
+    {% if week.games %}
+    <div class="wf-card wf-card-pad mb-4">
+        <div class="section-label"><i class="bi bi-bar-chart-fill text-brand fs-4"></i>{{ _('Day by day') }}</div>
+        <div class="history-chart" id="weekChart" tabindex="0" role="img" aria-label="{{ _('Day by day') }}"></div>
+        <ul class="visually-hidden">
+            {% for d in week.days %}<li>{{ d.day|date }}: {{ _n('{n} game', '{n} games', d.games) }}{% if d.games %} · {{ d.accuracy }}%{% endif %}</li>{% endfor %}
+        </ul>
+    </div>
+
+    <div class="recap-topics mb-4">
+        {% if week.best_topic %}
+        <div class="stat-tile text-start" data-reveal>
+            <div class="label">⭐ {{ _('Best topic') }}</div>
+            <div class="recap-topic">{{ week.best_topic.topic }}</div>
+            <div class="small text-muted">{{ week.best_topic.accuracy }}% · {{ _n('{n} game', '{n} games', week.best_topic.games) }}</div>
+        </div>
+        {% endif %}
+        {% if week.toughest_topic %}
+        <div class="stat-tile text-start" data-reveal style="--i:1">
+            <div class="label">🧗 {{ _('Toughest topic') }}</div>
+            <div class="recap-topic">{{ week.toughest_topic.topic }}</div>
+            <div class="small text-muted">{{ week.toughest_topic.accuracy }}% · {{ _n('{n} game', '{n} games', week.toughest_topic.games) }}</div>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if new_badges %}
+    <div class="wf-card wf-card-pad mb-4">
+        <div class="section-label"><i class="bi bi-award-fill text-brand fs-4"></i>{{ _('Badges this week') }}</div>
+        <div class="badge-grid">
+            {% for badge in new_badges %}
+            <div class="badge-tile" data-reveal style="--i:{{ [loop.index0, 8]|min }}">
+                <div class="badge-icon" aria-hidden="true">{{ badge.icon }}</div>
+                <div class="fw-black small">{{ _(badge.name) }}</div>
+                <div class="badge-desc">{{ _(badge.description) }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="results-actions">
+        <a href="/setup" class="btn btn-primary btn-lg btn-arrowed">{{ _('Play now') }} <span class="btn-arrow"><i class="bi bi-play-fill"></i></span></a>
+        <a href="{{ url_for('analysis') }}" class="btn btn-outline-primary btn-lg"><i class="bi bi-graph-up-arrow me-1"></i>{{ _('My Progress') }}</a>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if week.games %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+    // A column per day: its accuracy, empty on days without a game (charts.js)
+    (function () {
+        const colors = ['#e5484d', '#3b82f6', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899', '#06b6d4'];
+        const days = [{% for d in week.days %}{{ {
+            'pct': d.accuracy or 0, 'text': (d.accuracy ~ '%') if d.games else '', 'label': d.day.day|string,
+            'value': ((d.accuracy ~ '%  (' ~ d.spotted ~ ' / ' ~ d.questions ~ ')') if d.games else '–'),
+            'title': d.day|date, 'sub': _n('{n} game', '{n} games', d.games)|string}|tojson }},{% endfor %}];
+        WFCharts.bars(document.getElementById('weekChart'), days.map((d, i) => ({ ...d, color: colors[i % colors.length] })));
+    })();
+</script>
+{% endif %}
+{% endblock %}

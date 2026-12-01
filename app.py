@@ -5,7 +5,7 @@ import json
 import random
 import secrets
 import traceback
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import click
 from flask import Flask, abort, g, render_template, request, redirect, url_for, session, flash, jsonify, send_file
@@ -40,6 +40,7 @@ from content_extractor import (MAX_CONTENT_CHARS, ContentError, extract_text_fro
 from chatbot import get_chatbot_response  # noqa: F401  (views/help_chat.py calls it through here, so tests can stub it)
 from badges import BADGES, BADGES_BY_KEY, award_badges, compute_streaks, player_streak_status, player_streaks
 from streaks import FREEZE_EVERY, MAX_FREEZES, streak_status
+from recap import Play, week_recap
 from rating import rank as rank_players
 from og_card import result_card
 import ready_pool
@@ -1906,6 +1907,22 @@ def review(quiz_session_id):
                            share=share_details(quiz_session), review=build_answer_review(quiz_session, opponent),
                            versus=versus_details(quiz_session, opponent), source_url=quiz_session.source_url,
                            report_quiz=quiz_session, reported=reported_rounds(user, quiz_session))
+
+
+@app.route('/recap')
+def recap():
+    """The player's week: the last 7 days next to the 7 before (recap.py), with their streak and new badges."""
+    user = current_user()
+    if not user:
+        return redirect(url_for('index'))
+    plays = [Play(s.timestamp.date(), s.score, s.total_questions, s.topic)
+             for s in Score.query.filter_by(user_id=user.id) if s.timestamp]
+    week = week_recap(plays, utcnow().date())
+    since = datetime.combine(week['start'], datetime.min.time())
+    new_badges = [BADGES_BY_KEY[b.badge] for b in UserBadge.query.filter(UserBadge.user_id == user.id,
+                                                                         UserBadge.earned_at >= since)
+                  if b.badge in BADGES_BY_KEY]
+    return render_template('recap.html', week=week, streak=player_streak_status(user), new_badges=new_badges)
 
 
 @app.route('/review/<int:quiz_session_id>/why/<int:round_index>', methods=['POST'])

@@ -3,7 +3,7 @@
 // when the chart scrolls into view (app.css, "Charts"). With reduced motion the chart simply shows.
 //
 // Each point or column: {pct, value, title, sub} (value/title/sub are the tooltip's three lines); columns also have
-// {label, color}. The box is the element the chart is drawn into; its tooltip is made here.
+// {label, color} and may have {text}: what to write on top instead of the percentage ('' writes nothing). The box is the element the chart is drawn into; its tooltip is made here.
 (function () {
     const NS = 'http://www.w3.org/2000/svg';
     const H = 220;
@@ -161,7 +161,7 @@
                 el('rect', { x: x(i) - barW / 2, y: top, width: barW, height: y(0) - top, rx: Math.min(8, barW / 4),
                     class: 'chart-bar', style: `--d:${i * 120};fill:${c.color}` }, svg);
                 el('text', { x: x(i), y: top - 7, class: 'chart-bar-label', 'text-anchor': 'middle', style: `--d:${i * 120 + 700}` }, svg)
-                    .textContent = c.pct + '%';
+                    .textContent = c.text !== undefined ? c.text : c.pct + '%';
                 el('text', { x: x(i), y: H - 10, class: 'chart-cat-label', 'text-anchor': 'middle' }, svg).textContent = c.label;
             });
             return { svg, xOf: i => x(i), yOf: i => Math.min(y(columns[i].pct), y(0) - 3) };

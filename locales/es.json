@@ -783,5 +783,18 @@
   "Image saved": "Imagen guardada",
   "Why was I wrong?": "¿Por qué me equivoqué?",
   "Finn is thinking…": "Finn está pensando…",
-  "Finn couldn't answer right now. Please try again in a moment.": "Finn no pudo responder ahora. Inténtalo de nuevo en un momento."
+  "Finn couldn't answer right now. Please try again in a moment.": "Finn no pudo responder ahora. Inténtalo de nuevo en un momento.",
+  "Your week": "Tu semana",
+  "fake spotted": "falsedad descubierta",
+  "fakes spotted": "falsedades descubiertas",
+  "in {n} game": "en {n} partida",
+  "in {n} games": "en {n} partidas",
+  "Accuracy": "Aciertos",
+  "Days played": "Días jugados",
+  "{change} vs last week": "{change} vs. la semana pasada",
+  "Day by day": "Día a día",
+  "Toughest topic": "Tema más difícil",
+  "Badges this week": "Insignias de esta semana",
+  "No games this week yet": "Aún no hay partidas esta semana",
+  "Play a quiz to start your week.": "Juega un quiz para empezar tu semana."
 }
