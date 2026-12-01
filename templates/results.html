@@ -58,6 +58,7 @@
             <a href="{{ url_for('league') }}"><i class="bi bi-trophy-fill"></i>{{ _('+{n} league points').format(n=league_points) }}</a>
             {% endif %}
             <a href="{{ url_for('history') }}"><i class="bi bi-clock-history"></i>{{ _('Quiz history') }}</a>
+            <a href="{{ url_for('recap') }}"><i class="bi bi-calendar-week"></i>{{ _('Your week') }}</a>
             {% if is_daily %}
             <a href="{{ url_for('daily') }}"><i class="bi bi-calendar-check"></i>{{ _("Today's daily leaderboard") }}</a>
             {% endif %}

@@ -34,6 +34,7 @@
                     <span class="kicker"><i class="bi bi-graph-up-arrow"></i>{{ _('Performance Analysis') }}</span>
                     <h1 class="profile-name mb-0 text-break">{{ profile_user.username }}</h1>
                 </div>
+                <a href="{{ url_for('recap') }}" class="btn btn-light btn-lg flex-shrink-0 recap-link"><i class="bi bi-calendar-week me-1"></i>{{ _('Your week') }}</a>
             </div>
         </div>
         <div class="profile-stats analysis-stats">

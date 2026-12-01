@@ -780,5 +780,18 @@
   "A streak freeze saved your streak on {date}.": "Un salva-serie ha salvato la tua serie il {date}.",
   "Play {n} days in a row to earn a streak freeze (you can hold {max}). It keeps your streak alive when you miss a day.": "Gioca {n} giorni di fila per ottenere un salva-serie (puoi averne {max}). Tiene viva la tua serie se salti un giorno.",
   "Share as image": "Condividi come immagine",
-  "Image saved": "Immagine salvata"
+  "Image saved": "Immagine salvata",
+  "Your week": "La tua settimana",
+  "fake spotted": "falso scoperto",
+  "fakes spotted": "falsi scoperti",
+  "in {n} game": "in {n} partita",
+  "in {n} games": "in {n} partite",
+  "Accuracy": "Precisione",
+  "Days played": "Giorni giocati",
+  "{change} vs last week": "{change} rispetto alla settimana scorsa",
+  "Day by day": "Giorno per giorno",
+  "Toughest topic": "Argomento più difficile",
+  "Badges this week": "Badge della settimana",
+  "No games this week yet": "Ancora nessuna partita questa settimana",
+  "Play a quiz to start your week.": "Gioca un quiz per iniziare la settimana."
 }
