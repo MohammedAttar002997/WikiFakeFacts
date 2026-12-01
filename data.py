@@ -369,6 +369,35 @@ def check_player_fake(fake, real_facts, topic, content, language="English"):
     return parsed
 
 
+MAX_WHY_CHARS = 700  # Finn's answer to "Why was I wrong?", in characters
+
+
+def explain_mistake(topic, facts, picked, fake, explanation, quote, language="English"):
+    """Finn's short answer to "Why was I wrong?" for a missed round: why the player's pick is actually true, what
+    gave the fake away, and a tip. `facts` are the round's (statement, is_real) pairs; `explanation` and `quote` are
+    what the quiz already knows about the fake (either may be None). Raises when the AI can't be asked."""
+    if not OPEN_AI_KEY:
+        raise RuntimeError("OpenAI API key is required.")
+    client = OpenAI(api_key=OPEN_AI_KEY)
+    response = client.chat.completions.create(model=CHECK_MODEL, messages=[
+        {"role": "system", "content": (
+            "You are Finn, the friendly detective fox of a trivia game where players spot the one fake fact among "
+            "four statements from a Wikipedia article. The player picked a TRUE statement as the fake and missed the "
+            "real fake. In 2 or 3 short sentences: say why their pick is actually true, what gives the real fake "
+            "away, and one tip to spot fakes like it next time. Use only the round below and well-known facts; don't "
+            "invent details. Talk to the player as 'you', kindly, without headings or lists. "
+            f"Answer in {language}.")},
+        {"role": "user", "content": (
+            f"Topic: {topic}\nStatements:\n" + "\n".join(f"- {s} ({'true' if real else 'FAKE'})" for s, real in facts) +
+            f"\n\nThe player picked: {picked}\nThe real fake: {fake}\nWhy it's fake: {explanation or '(not given)'}"
+            f"\nSource sentence: {quote or '(not given)'}")},
+    ])
+    answer = (response.choices[0].message.content or '').strip()
+    if not answer:
+        raise ValueError("Finn's answer was empty")
+    return answer[:MAX_WHY_CHARS]
+
+
 def get_ai_response(questions_count, article_title, difficulty="Medium", language="English", custom_content=None):
     if not OPEN_AI_KEY:
         raise RuntimeError("OpenAI API key is required.")

@@ -26,7 +26,8 @@ from alembic.operations import Operations
 from models import (db, utcnow, User, Score, QuizSession, CustomContent, ChatbotSession, PlayerAnalysis, DailyChallenge,
                     UserBadge, PinAttempt, RateLimit, ErrorLog, LiveMatch, RoundReport, ReadyQuiz, HiddenRound,
                     PushSubscription)
-from data import get_ai_response, get_ai_analysis, AIAnalysis
+from data import get_ai_response, get_ai_analysis, AIAnalysis, explain_mistake
+from why_wrong import fake_of, missed_round
 # Used by views/fakes.py as core.*, so tests stub them here
 from data import article_text, check_player_fake  # noqa: F401
 from data import check_topic_audience, resolve_topic, suggest_topics
@@ -136,6 +137,7 @@ RATE_LIMITS = {
     'suggest': (150, timedelta(minutes=10)),  # topic suggestions while typing, per player
     'topic': (30, timedelta(hours=1)),        # typed topics sent to the AI age check, per player
     'follow': (60, timedelta(hours=1)),       # players followed, per player
+    'why': (20, timedelta(hours=1)),          # "Why was I wrong?" answers from Finn, per player
 }
 MAX_CHAT_MESSAGE = 500  # Characters
 MAX_NAME_LENGTH = 30  # For new names; players who signed up before the limit keep theirs
@@ -1904,6 +1906,29 @@ def review(quiz_session_id):
                            share=share_details(quiz_session), review=build_answer_review(quiz_session, opponent),
                            versus=versus_details(quiz_session, opponent), source_url=quiz_session.source_url,
                            report_quiz=quiz_session, reported=reported_rounds(user, quiz_session))
+
+
+@app.route('/review/<int:quiz_session_id>/why/<int:round_index>', methods=['POST'])
+def why_wrong(quiz_session_id, round_index):
+    """Finn explains a round the player missed (data.explain_mistake): JSON {'answer'} or {'error'}. Only for the
+    player's own finished quizzes, and only rounds where they picked a true statement (why_wrong.missed_round)."""
+    user = current_user()
+    quiz_session = db.session.get(QuizSession, quiz_session_id)
+    if not user or not quiz_session or quiz_session.user_id != user.id or not quiz_session.is_completed:
+        return jsonify(error=_("That quiz review isn't available.")), 404
+    row = missed_round(build_answer_review(quiz_session), round_index)
+    if not row:
+        return jsonify(error=_("That quiz review isn't available.")), 404
+    if over_limit('why', user.id):
+        return jsonify(error=_("You're going a bit fast. Please wait a few minutes and try again.")), 429
+    try:
+        answer = explain_mistake(quiz_session.topic, row['facts'], row['picked'], fake_of(row), row['explanation'],
+                                 row['quote'], LANGUAGE_OPTIONS.get(session.get('language', 'en'), 'English'))
+    except Exception as error:
+        app.logger.error('Why-was-I-wrong failed: %r', error, exc_info=error)
+        save_error(error)
+        return jsonify(error=_("Finn couldn't answer right now. Please try again in a moment.")), 503
+    return jsonify(answer=answer)
 
 
 @app.route('/challenges')
