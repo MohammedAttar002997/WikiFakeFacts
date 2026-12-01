@@ -34,6 +34,15 @@
             </span>
             <i class="bi bi-chevron-right text-brand"></i>
         </a>
+
+        <a href="{{ url_for('packs_index') }}" class="wf-card daily-banner">
+            <span class="daily-banner-icon"><i class="bi bi-collection-fill"></i></span>
+            <span class="flex-grow-1 min-w-0">
+                <span class="d-block fw-black">{{ _('Topic packs') }}</span>
+                <span class="d-block small text-muted text-truncate">{{ _('Hand-picked sets of topics. Play them one by one to finish a pack.') }}</span>
+            </span>
+            <i class="bi bi-chevron-right text-brand"></i>
+        </a>
         </div>
 
         <form action="/start_quiz" method="POST" class="setup-form" data-loading="{{ _('Generating your quiz…') }}">

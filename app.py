@@ -41,6 +41,7 @@ from chatbot import get_chatbot_response  # noqa: F401  (views/help_chat.py call
 from badges import BADGES, BADGES_BY_KEY, award_badges, compute_streaks, player_streak_status, player_streaks
 from streaks import FREEZE_EVERY, MAX_FREEZES, streak_status
 from recap import Play, week_recap
+import packs
 from rating import rank as rank_players
 from og_card import result_card
 import ready_pool
@@ -1429,7 +1430,7 @@ def quiz_settings_from_form():
     language_code = request.form.get('language', 'en')
     session['language'] = language_code
 
-    if ((category_id not in CATEGORIES and category_id not in (SURPRISE, any_topic.ANY_TOPIC))
+    if ((category_id not in CATEGORIES and category_id not in (SURPRISE, any_topic.ANY_TOPIC, packs.PACK))
             or length_id not in GAME_LENGTH_OPTIONS or difficulty_id not in DIFFICULTY_OPTIONS):
         flash(_("Please select a category, game length, and difficulty."), "warning")
         return None
@@ -1455,6 +1456,15 @@ def quiz_settings_from_form():
         if not any_topic.allowed(audience, DIFFICULTY_OPTIONS.get(difficulty_id)):
             flash(_("This topic can't be played here. Try another one.") if audience == 'never' or audience not in any_topic.AUDIENCES
                   else _("This topic is for older players. Choose a harder level or another topic."), "warning")
+            return None
+        category_name = None
+    elif category_id == packs.PACK:
+        # A topic pack (packs.py): the topic asked for, if it's in the pack, else the player's next one there
+        user = current_user()
+        scores = [(s.topic, s.score, s.total_questions) for s in Score.query.filter_by(user_id=user.id)] if user else []
+        topic = packs.pack_topic(request.form.get('pack'), request.form.get('topic'), scores)
+        if not topic:
+            flash(_("Please select a category, game length, and difficulty."), "warning")
             return None
         category_name = None
     else:
@@ -1907,6 +1917,30 @@ def review(quiz_session_id):
                            share=share_details(quiz_session), review=build_answer_review(quiz_session, opponent),
                            versus=versus_details(quiz_session, opponent), source_url=quiz_session.source_url,
                            report_quiz=quiz_session, reported=reported_rounds(user, quiz_session))
+
+
+def pack_scores(user):
+    """A player's (topic, correct, questions) scores, for packs.progress."""
+    return [(s.topic, s.score, s.total_questions) for s in Score.query.filter_by(user_id=user.id)] if user else []
+
+
+@app.route('/packs')
+def packs_index():
+    """Every topic pack with the player's progress in it."""
+    scores = pack_scores(current_user())
+    return render_template('packs.html', packs=[(pack, packs.progress(pack, scores)) for pack in packs.PACKS])
+
+
+@app.route('/packs/<slug>')
+def pack_page(slug):
+    """One topic pack: its topics with the player's results, and buttons to play the next one or any of them."""
+    pack = packs.PACKS_BY_SLUG.get(slug)
+    if not pack:
+        abort(404)
+    user = current_user()
+    recommended = recommend_difficulty(user)
+    return render_template('pack.html', pack=pack, status=packs.progress(pack, pack_scores(user)),
+                           difficulty_id=recommended['id'] if recommended else '2')
 
 
 @app.route('/recap')

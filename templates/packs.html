@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_macros.html" import reveal_words %}
+
+{# Every topic pack (packs.py) with the player's progress, as a grid of cards that rise in (app.css, "Topic packs") #}
+{% block title %}{{ _('Topic packs') }} · WikiFakeFact{% endblock %}
+
+{% block content %}
+<div class="players-screen">
+    <div class="page-head">
+        <span class="eyebrow"><i class="bi bi-collection-fill"></i> {{ _('Topic packs') }}</span>
+        <h1 class="reveal-words">{{ reveal_words(_('Topic packs')) }}</h1>
+        <p>{{ _('Hand-picked sets of topics. Play them one by one to finish a pack.') }}</p>
+    </div>
+    <div class="players-grid">
+        {% for pack, status in packs %}
+        <a class="player-card pack-card{% if status.done %} is-done{% endif %}" data-reveal style="--i:{{ [loop.index0, 8]|min }}"
+           href="{{ url_for('pack_page', slug=pack.slug) }}">
+            <div class="pack-emoji" aria-hidden="true">{{ pack.emoji }}</div>
+            <h2 class="h5 fw-bold mb-2">{{ _(pack.name) }}</h2>
+            <div class="player-stats">
+                <span class="player-stat">{{ _('{played} / {total} topics').format(played=status.played, total=status.total) }}</span>
+                {% if status.done %}<span class="player-stat pack-done"><i class="bi bi-check-circle-fill"></i>{{ _('Finished') }}</span>{% endif %}
+            </div>
+            <div class="meter"><span class="{{ 'meter-good' if status.done else 'meter-mid' }}" style="width: {{ (status.played / status.total * 100)|round(1) }}%;"></span></div>
+        </a>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
