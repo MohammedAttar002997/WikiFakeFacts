@@ -780,5 +780,8 @@
   "A streak freeze saved your streak on {date}.": "Un salva-serie ha salvato la tua serie il {date}.",
   "Play {n} days in a row to earn a streak freeze (you can hold {max}). It keeps your streak alive when you miss a day.": "Gioca {n} giorni di fila per ottenere un salva-serie (puoi averne {max}). Tiene viva la tua serie se salti un giorno.",
   "Share as image": "Condividi come immagine",
-  "Image saved": "Immagine salvata"
+  "Image saved": "Immagine salvata",
+  "Why was I wrong?": "Perché ho sbagliato?",
+  "Finn is thinking…": "Finn sta pensando…",
+  "Finn couldn't answer right now. Please try again in a moment.": "Finn non ha potuto rispondere ora. Riprova tra un momento."
 }

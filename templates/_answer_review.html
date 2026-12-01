@@ -2,6 +2,7 @@
    a challenge, or None) to show their pick in each round too, and `source_url` (the quiz's Wikipedia article, or
    None). Quotes are in the source's own language, so they get dir="auto" (and lang="en" for English Wikipedia). #}
 {# Text with the words fake_diff marked as changed wrapped in <mark>; all on one line so no spaces creep in #}
+{% from "_macros.html" import finn_face %}
 {% macro highlighted(segments, kind) %}{% for text, changed in segments %}{% if changed %}<mark class="diff-{{ kind }}">{{ text }}</mark>{% else %}{{ text }}{% endif %}{% endfor %}{% endmacro %}
 {% macro outcome_chip(outcome, who=None) %}
 {% set prefix %}{% if who %}<span class="review-chip-who">{{ who }}:</span> {% endif %}{% endset %}
@@ -74,6 +75,18 @@
                 </figcaption>
             </figure>
             {% endif %}
+            {# "Why was I wrong?": Finn explains a round the player missed, on their own quizzes (why_wrong.py) #}
+            {% if report_quiz and not round.correct and not round.timed_out and round.picked %}
+            <div class="why-wrong mt-2" data-why-url="{{ url_for('why_wrong', quiz_session_id=report_quiz.id, round_index=loop.index0) }}">
+                <button type="button" class="btn btn-sm btn-outline-primary why-button">
+                    <i class="bi bi-question-circle-fill me-1" aria-hidden="true"></i>{{ _('Why was I wrong?') }}
+                </button>
+                <div class="why-answer" hidden>
+                    {{ finn_face('think', 'why-finn') }}
+                    <p class="mb-0" aria-live="polite" data-thinking="{{ _('Finn is thinking…') }}"></p>
+                </div>
+            </div>
+            {% endif %}
             {# Turn the round into a player fake (views/fakes.py); own finished quizzes with a Wikipedia article only #}
             {% if report_quiz and can_write_fake(report_quiz) and loop.index0 not in reported %}
             <a href="{{ url_for('fake_new', quiz=report_quiz.id, round=loop.index0) }}" class="d-inline-block small fw-bold text-decoration-none mt-2">
@@ -124,3 +137,27 @@
     </div>
     {% endif %}
 </div>
+{# One handler for every "Why was I wrong?" button on the page #}
+<script>
+    document.addEventListener('click', async e => {
+        const button = e.target.closest('.why-button');
+        if (!button) return;
+        const box = button.closest('.why-wrong'), answer = box.querySelector('.why-answer'), text = answer.querySelector('p');
+        button.disabled = true;
+        answer.hidden = false;
+        answer.classList.add('is-thinking');
+        text.textContent = text.dataset.thinking;
+        try {
+            const response = await fetch(box.dataset.whyUrl, { method: 'POST', headers: {
+                'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content, Accept: 'application/json' } });
+            const data = await response.json();
+            text.textContent = data.answer || data.error;
+            if (data.answer) button.hidden = true; else button.disabled = false;
+        } catch (err) {
+            text.textContent = '';
+            answer.hidden = true;
+            button.disabled = false;
+        }
+        answer.classList.remove('is-thinking');
+    });
+</script>
