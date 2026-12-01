@@ -41,3 +41,17 @@ def test_revealed_content_only_hides_when_javascript_runs(app):
     assert '\n[data-reveal] {' not in css and '.js [data-reveal] {' in css
     reduced = css[css.index('/* ---------- Reveal'):]
     assert '@media (prefers-reduced-motion: reduce)' in reduced
+
+
+def test_signed_in_players_go_straight_to_the_game_without_the_pin(login):
+    client = login('Player')
+    html = client.get('/').get_data(as_text=True)
+    # A welcome and a plain link to the setup page, instead of the name + PIN form asking for the PIN again
+    assert 'Welcome back, Player!' in html and 'href="/setup" class="btn btn-lg hero-play"' in html
+    assert 'name="pin"' not in html and 'Switch player' in html
+    assert client.get('/setup').status_code == 200  # The session is enough to play
+
+
+def test_signed_out_visitors_get_the_name_and_pin_form(app):
+    html = app.test_client().get('/').get_data(as_text=True)
+    assert 'name="pin"' in html and 'Welcome back' not in html

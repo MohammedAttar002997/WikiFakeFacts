@@ -16,12 +16,24 @@
         <h1 class="reveal-words">{{ words(_('Spot the Fake Fact!')) }}</h1>
         <p class="lead" data-reveal style="--i:3">{{ _('The ultimate AI-powered trivia game where you spot the lie among Wikipedia facts.') }}</p>
 
+        {% if me %}
+        {# Already signed in: straight on to the game, no PIN again (the session already says who this is) #}
+        <div class="hero-welcome" data-reveal style="--i:4">
+            <p class="hero-welcome-name">{{ _('Welcome back, {name}!').format(name=me.username) }}</p>
+            <a href="{{ url_for('setup') }}" class="btn btn-lg hero-play">
+                {{ _('Start Playing') }} <span class="btn-arrow"><i class="bi bi-chevron-right"></i></span>
+            </a>
+        </div>
+        <p class="hero-note" data-reveal style="--i:5">
+            {{ _('Not {name}?').format(name=me.username) }} <a href="{{ url_for('logout') }}" class="try-link">{{ _('Switch player') }}</a>
+            &middot; <a href="{{ url_for('account') }}" class="try-link">{{ _('Profile and account') }}</a>
+        </p>
+        {% else %}
         <form action="/setup" method="POST" class="hero-form" data-reveal style="--i:4">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <label for="username" class="visually-hidden">{{ _('What is your name?') }}</label>
             <input type="text" class="form-control form-control-lg" id="username" name="username"
-                   placeholder="{{ _('Enter your name') }}" required minlength="3" autocomplete="nickname"
-                   value="{{ me.username if me else '' }}">
+                   placeholder="{{ _('Enter your name') }}" required minlength="3" autocomplete="nickname">
             <label for="pin" class="visually-hidden">{{ _('4-digit PIN') }}</label>
             <input type="password" class="form-control form-control-lg hero-pin" id="pin" name="pin"
                    placeholder="{{ _('PIN') }}" required minlength="4" maxlength="4" pattern="[0-9]{4}"
@@ -32,15 +44,10 @@
         </form>
         <p class="hero-note" data-reveal style="--i:5">
             {{ _('New name? Pick any 4-digit PIN. Returning? Enter your PIN to get back to your results.') }}
-            {% if not me %}
-                <br><a href="{{ url_for('try_round') }}" class="try-link"><i class="bi bi-lightning-charge-fill me-1"></i>{{ _('Try a round without signing up') }}</a>
-                <br><a href="{{ url_for('class_join_form') }}" class="try-link"><i class="bi bi-easel2-fill me-1"></i>{{ _('Joining a class game? Enter the code') }}</a>
-            {% endif %}
-            {% if me %}
-                <br>{{ _('Not {name}?').format(name=me.username) }} <a href="{{ url_for('logout') }}" class="try-link">{{ _('Switch player') }}</a>
-                &middot; <a href="{{ url_for('account') }}" class="try-link">{{ _('Profile and account') }}</a>
-            {% endif %}
+            <br><a href="{{ url_for('try_round') }}" class="try-link"><i class="bi bi-lightning-charge-fill me-1"></i>{{ _('Try a round without signing up') }}</a>
+            <br><a href="{{ url_for('class_join_form') }}" class="try-link"><i class="bi bi-easel2-fill me-1"></i>{{ _('Joining a class game? Enter the code') }}</a>
         </p>
+        {% endif %}
     </div>
 
     <div class="home-hero-art">

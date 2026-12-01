@@ -2104,3 +2104,13 @@ details.wf-card > summary { cursor: pointer; list-style-position: inside; }
     .pack-card .pack-emoji { grid-row: span 2; margin: 0; font-size: 2.3rem; }
     .pack-card h2 { text-align: start; }
 }
+
+/* ---------- Home: signed in ---------------------------------------------------------- */
+/* A signed-in player gets a welcome and a button straight to the setup page instead of the name + PIN form */
+.hero-welcome { margin-top: 1.5rem; }
+.hero-welcome-name { font-size: 1.2rem; font-weight: 600; margin-bottom: .75rem; overflow-wrap: anywhere; }
+.hero-play { display: inline-flex; align-items: center; padding-inline-end: .6rem; background: #fff; color: #6d28d9; border: 0;
+    box-shadow: 0 10px 24px -12px rgba(0, 0, 0, .45); }
+.hero-play:hover { background: #fef3c7; color: #5b21b6; }
+.hero-play .btn-arrow { background: #f1ebff; }
+@media (max-width: 576px) { .hero-play { width: 100%; justify-content: center; } }
