@@ -83,6 +83,8 @@ def test_every_post_form_carries_a_token(login, app_ctx, path):
     from app import db
     from models import Score
     client = login('Player')
+    if path == '/':  # The home page's sign-in form is for visitors; a signed-in player gets a Start Playing link
+        client.get('/logout')
     if path == '/analysis':  # My Progress needs a score to show its practice form
         user = User.query.filter_by(username='Player').one()
         db.session.add(Score(user_id=user.id, topic='Cat', difficulty='Easy (Ages 7-12)', score=1, total_questions=3,
