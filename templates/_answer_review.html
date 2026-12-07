@@ -77,7 +77,7 @@
             {% endif %}
             {# "Why was I wrong?": Finn explains a round the player missed, on their own quizzes (why_wrong.py) #}
             {% if report_quiz and not round.correct and not round.timed_out and round.picked %}
-            <div class="why-wrong mt-2" data-why-url="{{ url_for('why_wrong', quiz_session_id=report_quiz.id, round_index=loop.index0) }}">
+            <div class="why-wrong mt-2" data-why-url="{{ url_for('why_wrong', quiz_session_id=report_quiz.id, round_index=loop.index0) }}" data-plus-label="{{ _('What Plus adds') }}">
                 <button type="button" class="btn btn-sm btn-outline-primary why-button">
                     <i class="bi bi-question-circle-fill me-1" aria-hidden="true"></i>{{ _('Why was I wrong?') }}
                 </button>
@@ -152,6 +152,12 @@
                 'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content, Accept: 'application/json' } });
             const data = await response.json();
             text.textContent = data.answer || data.error;
+            if (data.plus_url) {
+                const link = document.createElement('a');
+                link.href = data.plus_url;
+                link.textContent = ' ' + box.dataset.plusLabel;
+                text.appendChild(link);
+            }
             if (data.answer) button.hidden = true; else button.disabled = false;
         } catch (err) {
             text.textContent = '';

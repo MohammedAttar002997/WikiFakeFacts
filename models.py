@@ -21,6 +21,7 @@ class User(db.Model):
     challenges_seen_at = db.Column(db.DateTime, nullable=True)  # Last visit to /challenges; newer challengers are new
     tour_done_at = db.Column(db.DateTime, nullable=True)  # Finished or skipped Finn's tour; None: show it on /setup
     finn_outfit = db.Column(db.String(100), nullable=True)  # What their Finn wears, like 'hat=navy;scarf=blue' (outfits.py)
+    plus_until = db.Column(db.DateTime, nullable=True)  # Plus until then (plans.py); None or past: the free plan
     scores = db.relationship('Score', backref='user', lazy=True)
 
 class Score(db.Model):

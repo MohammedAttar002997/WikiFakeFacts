@@ -105,7 +105,11 @@
 
             <section class="mb-5">
                 <div class="section-label"><span class="step">3</span>{{ _('Game Length') }}</div>
-                {{ length_tiles(lengths) }}
+                {% if custom_left is not none %}
+                <p class="small text-muted mb-3"><i class="bi bi-gem me-1"></i>{{ _('Free plan: {left} of {n} custom quizzes left this month.').format(left=custom_left, n=3) }}
+                    <a href="{{ url_for('plus') }}">{{ _('What Plus adds') }}</a></p>
+                {% endif %}
+                {{ length_tiles(lengths, locked_lengths) }}
             </section>
 
             <section class="mb-5">

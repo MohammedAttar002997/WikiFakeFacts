@@ -42,6 +42,7 @@ from badges import BADGES, BADGES_BY_KEY, award_badges, compute_streaks, player_
 from streaks import FREEZE_EVERY, MAX_FREEZES, streak_status
 from recap import Play, week_recap
 import packs
+import plans
 from rating import rank as rank_players
 from og_card import result_card
 import ready_pool
@@ -735,12 +736,40 @@ def client_ip():
     return (request.headers.get('X-Real-IP') if ON_VERCEL else None) or request.remote_addr or 'unknown'
 
 
+QUOTA_PREFIX = 'quota:'  # RateLimit keys of plan quotas (plans.QUOTAS), kept longer than the rate limits
+
+
+def user_plan(user):
+    """plans.FREE or plans.PLUS for `user` (a visitor is on the free plan)."""
+    return plans.plan_of(user.plus_until if user else None, utcnow())
+
+
+def quota_used(user, feature):
+    """How often `user` used `feature` in its current window (plans.QUOTAS), without counting a use."""
+    quota = plans.QUOTAS[feature]
+    row = db.session.get(RateLimit, f'{QUOTA_PREFIX}{feature}:{user.id}')
+    return row.hits if row and row.window_start >= utcnow() - quota[1] else 0
+
+
+def use_quota(user, feature):
+    """Count one use of `feature` by `user`, after it worked (a failed AI call doesn't use up the quota)."""
+    if user_plan(user) == plans.FREE:
+        count_in_window(RateLimit, f'{QUOTA_PREFIX}{feature}:{user.id}', plans.QUOTAS[feature][1], 'hits', 'window_start')
+
+
+def quota_allows(user, feature):
+    return plans.may_use(user_plan(user), feature, quota_used(user, feature))
+
+
 def over_limit(kind, who):
     """Count a request of `kind` (a RATE_LIMITS key) by `who` and say whether it goes over the limit."""
     limit, window = RATE_LIMITS[kind]
     if secrets.randbelow(200) == 0:
         # Now and then, forget windows that ended long ago so the table doesn't keep every address forever
-        RateLimit.query.filter(RateLimit.window_start < utcnow() - timedelta(days=1)).delete()
+        RateLimit.query.filter(RateLimit.window_start < utcnow() - timedelta(days=1),
+                               ~RateLimit.key.startswith(QUOTA_PREFIX)).delete(synchronize_session=False)
+        RateLimit.query.filter(RateLimit.window_start < utcnow() - timedelta(days=31),
+                               RateLimit.key.startswith(QUOTA_PREFIX)).delete(synchronize_session=False)
     return count_in_window(RateLimit, f'{kind}:{who}'[:120], window, 'hits', 'window_start') > limit
 
 
@@ -969,7 +998,10 @@ def account():
         'uploads': CustomContent.query.filter_by(user_id=user.id).count(),
         'badges': UserBadge.query.filter_by(user_id=user.id).count(),
     }
-    return render_template('account.html', user=user, counts=counts, categories=CATEGORIES,
+    plan = user_plan(user)
+    quotas = [(feature, plans.QUOTAS[feature][0], plans.left(plan, feature, quota_used(user, feature)))
+              for feature in plans.QUOTAS]
+    return render_template('account.html', user=user, counts=counts, categories=CATEGORIES, plan=plan, quotas=quotas,
                            max_name_length=MAX_NAME_LENGTH, wardrobe=finn_wardrobe(user),
                            max_file_bytes=MAX_FILE_SIZE, max_file_mb=MAX_FILE_MB, photo_max_side=PHOTO_MAX_SIDE)
 
@@ -1215,7 +1247,8 @@ def render_setup():
                            difficulties=DIFFICULTY_OPTIONS, languages=LANGUAGE_OPTIONS,
                            daily_topic=daily_topic(today_utc()), event_theme=event_theme(),
                            timed_seconds=TIMED_ROUND_SECONDS,
-                           recommended=recommend_difficulty(current_user()))
+                           recommended=recommend_difficulty(current_user()),
+                           locked_lengths=() if plans.may_use(user_plan(current_user()), 'long') else (plans.LONG_LENGTH,))
 
 
 @app.route('/setup', methods=['GET', 'POST'])
@@ -1281,6 +1314,10 @@ def custom_quiz():
 
     if request.method == 'POST':
         if not quiz_generation_allowed(user):
+            return redirect(url_for('custom_quiz'))
+        if not quota_allows(user, 'custom'):
+            flash(_("You've made your {n} free custom quizzes for this month. With Plus you can make as many as you like.")
+                  .format(n=plans.QUOTAS['custom'][0]), "warning")
             return redirect(url_for('custom_quiz'))
         try:
             content = None
@@ -1369,6 +1406,9 @@ def custom_quiz():
             if length_id not in GAME_LENGTH_OPTIONS or difficulty_id not in DIFFICULTY_OPTIONS:
                 flash(_("Please select game length and difficulty."), "warning")
                 return redirect(url_for('custom_quiz'))
+            if length_id == plans.LONG_LENGTH and not plans.may_use(user_plan(user), 'long'):
+                flash(_("10-round quizzes are part of Plus. Pick a shorter game, or see what Plus offers."), "warning")
+                return redirect(url_for('custom_quiz'))
 
             length_text = GAME_LENGTH_OPTIONS.get(length_id)
             questions_count = int(length_text.split("rounds")[0].split("(")[1].strip())
@@ -1387,6 +1427,7 @@ def custom_quiz():
                 # Save the content under the quiz topic so "Practice my weak spots" can reuse it
                 custom_content_obj.title = quiz_session.topic
                 db.session.commit()
+                use_quota(user, 'custom')
                 return redirect(url_for('quiz'))
 
             except Exception as e:
@@ -1402,7 +1443,9 @@ def custom_quiz():
                if user else [])
     return render_template('custom_quiz.html', lengths=GAME_LENGTH_OPTIONS, difficulties=DIFFICULTY_OPTIONS,
                            languages=LANGUAGE_OPTIONS, uploads=uploads, recommended=recommend_difficulty(user),
-                           max_file_mb=MAX_FILE_MB, max_file_bytes=MAX_FILE_SIZE, max_text_chars=MAX_CONTENT_CHARS)
+                           max_file_mb=MAX_FILE_MB, max_file_bytes=MAX_FILE_SIZE, max_text_chars=MAX_CONTENT_CHARS,
+                           custom_left=plans.left(user_plan(user), 'custom', quota_used(user, 'custom')) if user else None,
+                           locked_lengths=() if plans.may_use(user_plan(user), 'long') else (plans.LONG_LENGTH,))
 
 
 @app.route('/uploads/<int:content_id>/delete', methods=['POST'])
@@ -1471,6 +1514,9 @@ def quiz_settings_from_form():
         # "Surprise me" picks a category first, so each one is as likely however long its list is
         category_name = random.choice(list(TOPICS)) if category_id == SURPRISE else CATEGORIES[category_id]
         topic = random.choice(TOPICS[category_name])
+    if length_id == plans.LONG_LENGTH and not plans.may_use(user_plan(current_user()), 'long'):
+        flash(_("10-round quizzes are part of Plus. Pick a shorter game, or see what Plus offers."), "warning")
+        return None
     length_text = GAME_LENGTH_OPTIONS.get(length_id)
     questions_count = int(length_text.split("rounds")[0].split("(")[1].strip())
     return (topic, DIFFICULTY_OPTIONS.get(difficulty_id), questions_count, LANGUAGE_OPTIONS.get(language_code, "English"),
@@ -1943,6 +1989,14 @@ def pack_page(slug):
                            difficulty_id=recommended['id'] if recommended else '2')
 
 
+@app.route('/plus')
+def plus():
+    """What the free plan and Plus include (plans.py), and the player's own plan. No payments yet."""
+    user = current_user()
+    return render_template('plus.html', plan=user_plan(user), plus_until=user.plus_until if user else None,
+                           quotas=plans.QUOTAS, max_freezes=plans.MAX_FREEZES)
+
+
 @app.route('/recap')
 def recap():
     """The player's week: the last 7 days next to the 7 before (recap.py), with their streak and new badges."""
@@ -1972,6 +2026,9 @@ def why_wrong(quiz_session_id, round_index):
         return jsonify(error=_("That quiz review isn't available.")), 404
     if over_limit('why', user.id):
         return jsonify(error=_("You're going a bit fast. Please wait a few minutes and try again.")), 429
+    if not quota_allows(user, 'why'):
+        return jsonify(error=_("That's today's {n} free answers from Finn. With Plus you can ask as often as you like.")
+                       .format(n=plans.QUOTAS['why'][0]), plus_url=url_for('plus')), 402
     try:
         answer = explain_mistake(quiz_session.topic, row['facts'], row['picked'], fake_of(row), row['explanation'],
                                  row['quote'], LANGUAGE_OPTIONS.get(session.get('language', 'en'), 'English'))
@@ -1979,6 +2036,7 @@ def why_wrong(quiz_session_id, round_index):
         app.logger.error('Why-was-I-wrong failed: %r', error, exc_info=error)
         save_error(error)
         return jsonify(error=_("Finn couldn't answer right now. Please try again in a moment.")), 503
+    use_quota(user, 'why')
     return jsonify(answer=answer)
 
 
@@ -2107,7 +2165,7 @@ def players():
         'username': user.username,
         'games_played': games,
         'avg_score': round(average, 2),
-        'streak': compute_streaks(play_days.get(user.id, []))[0],
+        'streak': compute_streaks(play_days.get(user.id, []), max_freezes=plans.max_freezes(user_plan(user)))[0],
         'badges': badges.get(user.id, 0),
     } for user, games, average in rows]
     
@@ -2122,7 +2180,8 @@ def player_profile(user_id):
     player = db.get_or_404(User, user_id)
     scores = Score.query.filter_by(user_id=player.id).all()
     topic_stats = get_topic_stats(scores)
-    streak = streak_status([s.timestamp.date() for s in scores if s.timestamp], utcnow().date())
+    streak = streak_status([s.timestamp.date() for s in scores if s.timestamp], utcnow().date(),
+                           plans.max_freezes(user_plan(player)))
     current_streak, best_streak = streak.current, streak.best
     earned = {b.badge: b.earned_at for b in UserBadge.query.filter_by(user_id=player.id)}
     return render_template('profile.html', player=player,
@@ -2174,10 +2233,15 @@ def analysis(user_id=None):
     latest_score_id = user_scores[-1].id
     saved = PlayerAnalysis.query.filter_by(user_id=user.id).first()
     games_to_coaching = max(MIN_COACHING_GAMES - len(user_scores), 0)
+    coach_waits = False
     if games_to_coaching:
         ai_analysis = None  # The AI coach waits for enough games; no call until then
     elif saved and saved.last_score_id == latest_score_id and saved.language == language_name:
         ai_analysis = AIAnalysis.model_validate_json(saved.analysis_json)
+    elif saved and not quota_allows(user, 'coach'):
+        # Free plan: today's fresh analysis is used up, so the coach shows the last one until tomorrow
+        ai_analysis = AIAnalysis.model_validate_json(saved.analysis_json)
+        coach_waits = True
     else:
         try:
             ai_analysis = get_ai_analysis(json.dumps(coaching_history(user_scores)), language_name)
@@ -2189,6 +2253,7 @@ def analysis(user_id=None):
             saved.analysis_json = ai_analysis.model_dump_json()
             saved.created_at = utcnow()
             db.session.commit()
+            use_quota(user, 'coach')
         except Exception as e:
             app.logger.error('AI analysis failed: %r', e, exc_info=e)
             save_error(e)
@@ -2216,7 +2281,7 @@ def analysis(user_id=None):
                            badges=BADGES, earned_badges=earned,
                            current_streak=current_streak, best_streak=best_streak,
                            freezes=streak.freezes, recent_freeze=recent_freeze, freeze_every=FREEZE_EVERY,
-                           max_freezes=MAX_FREEZES,
+                           max_freezes=plans.max_freezes(user_plan(user)), coach_waits=coach_waits,
                            played_today=user_scores[-1].timestamp.date() == utcnow().date(),
                            profile_user=user)
 

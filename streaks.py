@@ -21,7 +21,8 @@ Streak = namedtuple('Streak', 'current best freezes frozen_days')
 # frozen_days: the days a freeze saved in the current streak, oldest first
 
 
-def streak_status(play_dates, today):
+def streak_status(play_dates, today, max_freezes=MAX_FREEZES):
+    """The rule above; `max_freezes` is how many the player can hold (plans.MAX_FREEZES: more on Plus)."""
     days = sorted(set(play_dates))
     held = run = best = 0
     frozen = []
@@ -35,7 +36,7 @@ def streak_status(play_dates, today):
             frozen += [previous + timedelta(days=i) for i in range(1, missed + 1)]
             run += 1
         if run % FREEZE_EVERY == 0:
-            held = min(held + 1, MAX_FREEZES)
+            held = min(held + 1, max_freezes)
         best = max(best, run)
         previous = day
     if not days:
