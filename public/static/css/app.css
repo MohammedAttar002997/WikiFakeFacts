@@ -2114,3 +2114,22 @@ details.wf-card > summary { cursor: pointer; list-style-position: inside; }
 .hero-play:hover { background: #fef3c7; color: #5b21b6; }
 .hero-play .btn-arrow { background: #f1ebff; }
 @media (max-width: 576px) { .hero-play { width: 100%; justify-content: center; } }
+
+/* ---------- Plus (plans.py) ---------------------------------------------------------- */
+.plus-chip { display: inline-flex; align-items: center; gap: .25rem; padding: .1rem .55rem; border-radius: 999px; font-size: .72rem;
+    font-weight: 700; color: #fff; background: linear-gradient(135deg, var(--wf-hero-from), var(--wf-hero-to)); }
+.tile.tile-locked { text-decoration: none; color: inherit; border-style: dashed; opacity: .85; }
+.tile.tile-locked:hover { opacity: 1; }
+.plus-status { display: flex; align-items: center; justify-content: center; gap: .5rem; margin-bottom: 1.5rem; padding: .8rem 1rem;
+    border-radius: 1rem; text-align: center; font-weight: 600; background: var(--wf-surface); border: 1px solid var(--wf-border); }
+.plus-status.is-plus { color: #fff; border: 0; background: linear-gradient(135deg, var(--wf-hero-from), var(--wf-hero-to)); }
+.plus-table { border-radius: 1.5rem; overflow: hidden; background: var(--wf-surface); border: 1px solid var(--wf-border); box-shadow: var(--wf-shadow); }
+.plus-row { display: grid; grid-template-columns: minmax(0, 1fr) 5.5rem 6.5rem; gap: .75rem; align-items: center; padding: .85rem 1.1rem; }
+.plus-row + .plus-row { border-top: 1px solid var(--wf-border); }
+.plus-row > span:not(:first-child) { text-align: center; font-weight: 600; font-size: .9rem; }
+.plus-row .is-plus { color: var(--wf-brand); }
+.plus-head { background: var(--wf-surface-2); font-weight: 800; }
+@media (max-width: 420px) { .plus-row { grid-template-columns: minmax(0, 1fr) 4.2rem 4.8rem; padding: .8rem .8rem; font-size: .9rem; } }
+.plan-quotas li { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .45rem 0; }
+.plan-quotas strong { white-space: nowrap; }
+.plan-quotas li + li { border-top: 1px solid var(--wf-border); }

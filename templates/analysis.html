@@ -125,6 +125,10 @@
             </div>
         </div>
 
+        {% if coach_waits %}
+        <p class="small text-muted mb-3"><i class="bi bi-gem me-1"></i>{{ _('On the free plan your coach updates once a day. With Plus, after every game.') }}
+            <a href="{{ url_for('plus') }}">{{ _('What Plus adds') }}</a></p>
+        {% endif %}
         <div class="row g-4 mb-4">
             <div class="col-lg-5">
                 <div class="wf-card wf-card-pad h-100">

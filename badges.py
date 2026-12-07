@@ -7,6 +7,7 @@ from default_text import TOPICS
 from models import db, utcnow, PlayerFake, Score, QuizSession, UserBadge
 from streaks import streak_status
 import packs
+import plans
 
 TOPIC_CATEGORY = {topic: category for category, topics in TOPICS.items() for topic in topics}
 
@@ -32,10 +33,10 @@ MASTER_FAKER_FOOLED = 10  # Players fooled, over all of a player's fakes
 BADGES_BY_KEY = {b['key']: b for b in BADGES}
 
 
-def compute_streaks(play_dates, today=None):
+def compute_streaks(play_dates, today=None, max_freezes=plans.MAX_FREEZES[plans.FREE]):
     """(current, best) runs of days with at least one finished quiz. Streak freezes (streaks.py) cover missed days,
     so a run goes on over a day a freeze saved; the current streak is alive while the player can still play today."""
-    status = streak_status(play_dates, today or utcnow().date())
+    status = streak_status(play_dates, today or utcnow().date(), max_freezes)
     return status.current, status.best
 
 
@@ -129,7 +130,8 @@ def award_badges(user):
 def player_streak_status(user):
     """The player's full streak status (streaks.Streak): current, best, freezes held and the days they saved."""
     timestamps = [t for (t,) in db.session.query(Score.timestamp).filter_by(user_id=user.id)]
-    return streak_status([t.date() for t in timestamps if t], utcnow().date())
+    plan = plans.plan_of(user.plus_until, utcnow())
+    return streak_status([t.date() for t in timestamps if t], utcnow().date(), plans.max_freezes(plan))
 
 
 def player_streaks(user):

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_macros.html" import reveal_words %}
+
+{# What the free plan and Plus include (plans.py). There are no payments yet: the owner switches Plus on in /admin. #}
+{% block title %}Plus · WikiFakeFact{% endblock %}
+
+{% block content %}
+<div class="challenge-screen">
+    <div class="page-head">
+        <span class="eyebrow"><i class="bi bi-gem"></i> Plus</span>
+        <h1 class="reveal-words">{{ reveal_words(_('What Plus adds')) }}</h1>
+        <p>{{ _('Everything you need to play stays free. Plus is for the extras that cost us an AI call every time.') }}</p>
+    </div>
+
+    <div class="plus-status {{ 'is-plus' if plan == 'plus' }}">
+        {% if plan == 'plus' %}
+            <i class="bi bi-gem"></i>
+            {% if plus_until.year >= 2100 %}{{ _('You have Plus with no end date.') }}{% else %}{{ _('You have Plus until {date}.').format(date=plus_until|date) }}{% endif %}
+        {% else %}
+            <i class="bi bi-hourglass-split"></i>{{ _("Plus is coming soon. Payments aren't open yet.") }}
+        {% endif %}
+    </div>
+
+    <div class="plus-table" data-reveal>
+        <div class="plus-row plus-head"><span></span><span>{{ _('Free') }}</span><span class="is-plus">Plus</span></div>
+        <div class="plus-row">
+            <span>{{ _('Playing: quizzes, the daily challenge, events, topic packs, leagues and friends') }}</span>
+            <span><i class="bi bi-check-lg"></i></span><span class="is-plus"><i class="bi bi-check-lg"></i></span>
+        </div>
+        <div class="plus-row">
+            <span>{{ _('Custom quizzes from your own notes, files and links') }}</span>
+            <span>{{ _('{n} a month').format(n=quotas.custom[0]) }}</span><span class="is-plus">{{ _('Unlimited') }}</span>
+        </div>
+        <div class="plus-row">
+            <span>{{ _('“Why was I wrong?” answers from Finn') }}</span>
+            <span>{{ _('{n} a day').format(n=quotas.why[0]) }}</span><span class="is-plus">{{ _('Unlimited') }}</span>
+        </div>
+        <div class="plus-row">
+            <span>{{ _('AI coach analysis on My Progress') }}</span>
+            <span>{{ _('Once a day') }}</span><span class="is-plus">{{ _('After every game') }}</span>
+        </div>
+        <div class="plus-row">
+            <span>{{ _('10-round quizzes') }}</span>
+            <span><i class="bi bi-dash-lg"></i></span><span class="is-plus"><i class="bi bi-check-lg"></i></span>
+        </div>
+        <div class="plus-row">
+            <span>{{ _('Streak freezes you can hold') }}</span>
+            <span>{{ max_freezes.free }}</span><span class="is-plus">{{ max_freezes.plus }}</span>
+        </div>
+    </div>
+    <p class="small text-muted text-center mt-3">{{ _('Paying never changes a score, a rating or a league.') }}</p>
+</div>
+{% endblock %}

@@ -6,7 +6,9 @@ import secrets
 import click
 from alembic.migration import MigrationContext
 from alembic.script import ScriptDirectory
-from flask import abort, jsonify, redirect, render_template, url_for
+from datetime import datetime, timedelta
+
+from flask import abort, flash, jsonify, redirect, render_template, request, url_for
 from sqlalchemy import func
 from werkzeug.security import generate_password_hash
 
@@ -84,7 +86,33 @@ def admin():
             raise
         return render_template('admin.html', stats=None, peak=1, health=status)
     peak = max([n for _, n in stats['per_day']] + [1])
-    return render_template('admin.html', stats=stats, peak=peak, health=status)
+    plus_players = User.query.filter(User.plus_until > core.utcnow()).order_by(User.plus_until).all()
+    return render_template('admin.html', stats=stats, peak=peak, health=status, plus_players=plus_players)
+
+
+PLUS_DAYS = {'30': 30, '365': 365, 'forever': None}  # Choices in the admin's Plus form; '0' takes Plus away
+PLUS_FOREVER = datetime(2100, 1, 1)  # "No end date": far enough that plans.plan_of always says Plus
+
+
+@app.route('/admin/plus', methods=['POST'])
+def admin_plus():
+    """Give a player Plus for 30 days, a year or with no end date, or take it away (plans.py). No payments yet, so
+    this is how Plus is switched on for now."""
+    if not is_admin(current_user()):
+        abort(404)
+    name = (request.form.get('username') or '').strip()
+    user = User.query.filter(func.lower(User.username) == name.lower()).first() if name else None
+    days = request.form.get('days')
+    if not user or (days != '0' and days not in PLUS_DAYS):
+        flash(f'No player called "{name}".' if not user else 'Choose how long Plus should last.', 'warning')
+        return redirect(url_for('admin'))
+    if days == '0':
+        user.plus_until = None
+    else:
+        user.plus_until = PLUS_FOREVER if PLUS_DAYS[days] is None else core.utcnow() + timedelta(days=PLUS_DAYS[days])
+    db.session.commit()
+    flash(f'{user.username}: ' + ('back on the free plan.' if days == '0' else 'Plus is on.'), 'success')
+    return redirect(url_for('admin'))
 
 
 REPORT_ACTIONS = {'hide': 'hidden', 'check': 'checked', 'reopen': None}

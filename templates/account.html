@@ -13,6 +13,25 @@
             <a href="{{ url_for('player_profile', user_id=user.id) }}" class="btn btn-outline-primary btn-sm mt-2"><i class="bi bi-person-badge me-1"></i>{{ _('View my public profile') }}</a>
         </div>
 
+        {# The player's plan (plans.py) and what's left of the free plan's limits #}
+        {% set QUOTA_LABELS = {'custom': _('Custom quizzes this month'), 'why': _('Answers from Finn today'),
+                       'coach': _('Fresh AI coach analyses today')} %}
+        <div class="wf-card wf-card-pad mb-4 plan-card">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                <div class="section-label mb-0"><i class="bi bi-gem text-brand fs-4"></i>{{ _('Plus plan') if plan == 'plus' else _('Free plan') }}</div>
+                <a href="{{ url_for('plus') }}" class="btn btn-sm btn-outline-primary">{{ _('What Plus adds') }}</a>
+            </div>
+            {% if plan == 'plus' %}
+            <p class="mb-0 text-muted">{% if user.plus_until.year >= 2100 %}{{ _('You have Plus with no end date.') }}{% else %}{{ _('You have Plus until {date}.').format(date=user.plus_until|date) }}{% endif %}</p>
+            {% else %}
+            <ul class="plan-quotas list-unstyled mb-0">
+                {% for feature, total, remaining in quotas %}
+                <li><span>{{ QUOTA_LABELS[feature] }}</span><strong>{{ _('{left} of {n} left').format(left=remaining, n=total) }}</strong></li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+        </div>
+
         <div class="wf-card wf-card-pad mb-4">
             <div class="section-label"><i class="bi bi-person-circle text-brand fs-4"></i>{{ _('Profile') }}</div>
             <form action="{{ url_for('change_photo') }}" method="POST" enctype="multipart/form-data" id="photoForm"

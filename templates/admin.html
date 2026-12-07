@@ -125,6 +125,27 @@
             <p class="small text-muted mt-3 mb-0"><strong>Hide this round</strong>: it's left out of daily challenges and the guest round from now on, and quizzes that contain it can't be replayed as a challenge. <strong>Mark as checked</strong>: the round was fine; the report just leaves this list. Both apply to every report of the same round.</p>
         </div>
 
+        {# Plus (plans.py): switched on by hand until payments exist #}
+        <div class="wf-card wf-card-pad mb-4">
+            <div class="section-label"><i class="bi bi-gem text-brand fs-4"></i>Plus</div>
+            <form method="POST" action="{{ url_for('admin_plus') }}" class="d-flex flex-wrap gap-2 align-items-end mb-3">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div><label for="plusName" class="form-label small fw-bold mb-1">Player</label>
+                    <input id="plusName" name="username" class="form-control" required></div>
+                <div><label for="plusDays" class="form-label small fw-bold mb-1">For</label>
+                    <select id="plusDays" name="days" class="form-select">
+                        <option value="30">30 days</option><option value="365">1 year</option>
+                        <option value="forever">No end date</option><option value="0">Take Plus away</option>
+                    </select></div>
+                <button class="btn btn-primary">Save</button>
+            </form>
+            {% if plus_players %}
+            <ul class="list-unstyled mb-0 small">
+                {% for p in plus_players %}<li><strong>{{ p.username }}</strong> · {{ 'no end date' if p.plus_until.year >= 2100 else 'until ' ~ (p.plus_until|date) }}</li>{% endfor %}
+            </ul>
+            {% else %}<p class="text-muted small mb-0">Nobody has Plus yet.</p>{% endif %}
+        </div>
+
         {% if stats.handled_reports %}
         <details class="wf-card wf-card-pad mb-4">
             <summary class="section-label mb-0"><i class="bi bi-check2-square text-brand fs-4"></i>Handled reports <span class="text-muted small fw-normal ms-2">newest 10 · {{ t.hidden_rounds }} round{{ '' if t.hidden_rounds == 1 else 's' }} hidden</span></summary>

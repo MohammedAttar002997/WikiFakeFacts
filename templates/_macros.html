@@ -28,7 +28,8 @@
 {% endif %}
 {% endmacro %}
 
-{% macro length_tiles(lengths) %}
+{# `locked`: length ids the player's plan doesn't include (plans.PLUS_ONLY); they show a lock and link to /plus #}
+{% macro length_tiles(lengths, locked=()) %}
 <div class="row g-3">
     {% for id, text in lengths.items() %}
     {# "Short (3 rounds)" -> title "Short", sub "3 rounds", each translated #}
@@ -36,6 +37,14 @@
     {% set title = parts[0] %}
     {% set sub = parts[1].rstrip(')') if parts|length > 1 else '' %}
     <div class="col-4">
+        {% if id in locked %}
+        <a class="tile tile-locked" href="{{ url_for('plus') }}">
+            <i class="bi {{ LENGTH_ICONS.get(id, 'bi-list-ol') }} tile-icon"></i>
+            <span class="tile-title">{{ _(title) }}</span>
+            <span class="tile-sub">{{ _(sub) }}</span>
+            <span class="plus-chip"><i class="bi bi-lock-fill"></i>Plus</span>
+        </a>
+        {% else %}
         <input class="tile-input" type="radio" name="length" id="len{{ id }}" value="{{ id }}" required {% if id == '2' %}checked{% endif %}>
         <label class="tile" for="len{{ id }}">
             <i class="bi bi-check-circle-fill tile-check"></i>
@@ -43,6 +52,7 @@
             <span class="tile-title">{{ _(title) }}</span>
             <span class="tile-sub">{{ _(sub) }}</span>
         </label>
+        {% endif %}
     </div>
     {% endfor %}
 </div>

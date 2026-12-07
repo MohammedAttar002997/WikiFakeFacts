@@ -25,6 +25,7 @@ def test_analysis_is_saved_and_reused(login, ai):
 
 def test_analysis_regenerates_after_new_score_or_language(login, ai, app_ctx):
     client = login('Player')
+    give_plus('Player')  # On the free plan a fresh analysis comes once a day (test_plans.py)
     for _ in range(MIN_COACHING_GAMES):  # the AI coach starts after a few games
         play_quiz(client, answers(2, 3))
     client.get('/analysis')
@@ -39,6 +40,7 @@ def test_analysis_regenerates_after_new_score_or_language(login, ai, app_ctx):
 
 def test_analysis_falls_back_to_saved_when_ai_fails(login, ai, app_ctx):
     client = login('Player')
+    give_plus('Player')  # So the second visit asks the AI again
     for _ in range(MIN_COACHING_GAMES):  # the AI coach starts after a few games
         play_quiz(client, answers(2, 3))
     client.get('/analysis')
@@ -83,3 +85,23 @@ def test_practice_reuses_saved_custom_content(login, ai, app_ctx):
 
 def test_practice_without_scores_redirects_to_setup(login):
     assert login('Fresh').post('/practice').headers['Location'] == '/setup'
+
+
+def give_plus(name):
+    from datetime import timedelta
+
+    import app as app_module
+    from app import db
+    from models import User
+    User.query.filter_by(username=name).one().plus_until = app_module.utcnow() + timedelta(days=30)
+    db.session.commit()
+
+
+def test_free_players_get_one_fresh_analysis_a_day(login, ai, app_ctx):
+    client = login('Player')
+    for _ in range(MIN_COACHING_GAMES):
+        play_quiz(client, answers(2, 3))
+    client.get('/analysis')
+    add_score('Player', 'Mars', 1)
+    html = client.get('/analysis').get_data(as_text=True)
+    assert len(ai.analysis_calls) == 1 and 'your coach updates once a day' in html  # The saved one, until tomorrow
