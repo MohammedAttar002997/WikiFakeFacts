@@ -1,4 +1,6 @@
 """The home page: today's topic and the top players, without an AI call, and the scroll reveal that can't hide content."""
+import re
+
 from app import daily_topic, today_utc
 from conftest import answers, play_quiz
 from test_daily import play_daily
@@ -7,7 +9,9 @@ from translations import translate
 
 def test_home_shows_todays_topic_without_making_the_quiz(app, ai):
     html = app.test_client().get('/').get_data(as_text=True)
-    assert daily_topic(today_utc()) in html and 'href="/daily"' in html
+    # The title wraps each word in its own <span>, so compare the visible text ("Milky Way" spans two)
+    text = ' '.join(re.sub(r'<[^>]+>', ' ', html).split())
+    assert daily_topic(today_utc()) in text and 'href="/daily"' in html
     assert ai.quiz_calls == []  # The topic comes from the date; the quiz is only made when someone starts it
 
 
