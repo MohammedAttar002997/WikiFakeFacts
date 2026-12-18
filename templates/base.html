@@ -90,7 +90,7 @@
                     <ul class="dropdown-menu dropdown-menu-end">
                         {% for code in ui_languages %}
                         <li>
-                            <a class="dropdown-item{% if code == ui_language %} active{% endif %}" lang="{{ code }}"
+                            <a class="dropdown-item{% if code == ui_language %} active{% endif %}" lang="{{ code }}" rel="nofollow"
                                href="{{ url_for('set_language', code=code, next=request.full_path.rstrip('?')) }}"{% if code == ui_language %} aria-current="true"{% endif %}>
                                 {{ language_names[code] }}
                             </a>

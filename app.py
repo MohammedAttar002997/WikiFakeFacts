@@ -251,7 +251,22 @@ def set_language(code):
     if code in UI_LANGUAGES:
         session['language'] = code
     # Only follow local paths, never another site
-    return redirect(local_path(request.args.get('next')) or '/')
+    response = redirect(local_path(request.args.get('next')) or '/')
+    response.headers['X-Robots-Tag'] = 'noindex, nofollow'
+    return response
+
+
+# Every page links to /language/<code>?next=<that page>, so crawlers that followed them made tens of
+# thousands of function calls a day (Vercel's Active CPU limit). Keep them out of those links.
+ROBOTS_TXT = 'User-agent: *\nDisallow: /language/\n'
+
+
+@app.route('/robots.txt')
+def robots_txt():
+    response = app.response_class(ROBOTS_TXT, mimetype='text/plain')
+    # Let Vercel's CDN answer repeat requests instead of the function
+    response.headers['Cache-Control'] = 'public, max-age=86400, s-maxage=86400'
+    return response
 
 
 # Schema of the first Alembic migration (migrations/versions/0001_baseline.py)
