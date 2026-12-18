@@ -146,9 +146,13 @@ def sitemap():
 
 @app.route('/robots.txt')
 def robots():
-    """Pages for players' own things (accounts, games in progress, class rooms) aren't for search engines."""
+    """Pages for players' own things (accounts, games in progress, class rooms) aren't for search engines.
+    Nor are the language links: every page links to /language/<code>?next=<that page>, and crawlers following
+    them made tens of thousands of function calls a day."""
     lines = ['User-agent: *'] + [f'Disallow: {path}' for path in (
         '/admin', '/account', '/setup', '/quiz', '/results', '/review', '/history', '/analysis', '/class', '/live',
-        '/practice', '/push', '/cron', '/api', '/report', '/tour', '/fakes/new')]
+        '/practice', '/push', '/cron', '/api', '/report', '/tour', '/fakes/new', '/language/')]
     lines += ['', f'Sitemap: {url_for("sitemap", _external=True)}', '']
-    return Response('\n'.join(lines), mimetype='text/plain', headers={'Cache-Control': 'public, max-age=86400'})
+    # s-maxage lets Vercel's CDN answer repeat requests without starting the function
+    return Response('\n'.join(lines), mimetype='text/plain',
+                    headers={'Cache-Control': 'public, max-age=86400, s-maxage=86400'})
