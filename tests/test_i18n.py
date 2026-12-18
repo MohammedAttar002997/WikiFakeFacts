@@ -31,6 +31,21 @@ def test_unknown_language_is_ignored(app):
         assert 'language' not in sess
 
 
+def test_crawlers_are_kept_out_of_language_links(app):
+    client = app.test_client()
+    robots = client.get('/robots.txt')
+    assert robots.status_code == 200
+    assert robots.mimetype == 'text/plain'
+    assert 'Disallow: /language/' in robots.get_data(as_text=True)
+    assert 's-maxage' in robots.headers['Cache-Control']
+
+    html = client.get('/').get_data(as_text=True)
+    links = re.findall(r'<a [^>]*href="/language/[^"]*"[^>]*>', html)
+    assert len(links) == len(UI_LANGUAGES)
+    assert all('rel="nofollow"' in link for link in links)
+    assert 'noindex' in client.get('/language/de').headers['X-Robots-Tag']
+
+
 def test_arabic_pages_are_right_to_left(login):
     html = login('Player', language='ar').get('/leaderboard').get_data(as_text=True)
     assert '<html lang="ar" dir="rtl"' in html
