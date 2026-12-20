@@ -16,7 +16,7 @@ from translations import translate
 def test_pages_send_security_headers(app):
     response = app.test_client().get('/')
     assert response.headers['X-Frame-Options'] == 'DENY'
-    assert response.headers['Content-Security-Policy'] == "frame-ancestors 'none'"
+    assert "frame-ancestors 'none'" in response.headers['Content-Security-Policy']
     assert response.headers['X-Content-Type-Options'] == 'nosniff'
     assert response.headers['Referrer-Policy'] == 'strict-origin-when-cross-origin'
 

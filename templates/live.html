@@ -108,6 +108,7 @@
 
 {% block scripts %}
 {% if not can_join %}
+<script src="{{ url_for('static', filename='js/poll.js') }}"></script>
 <script>
 (function () {
     const root = document.getElementById('live');
@@ -116,7 +117,7 @@
     const csrf = document.querySelector('meta[name="csrf-token"]').content;
     const me = root.dataset.role;
     const $ = (sel) => root.querySelector(sel);
-    let state = null, deadline = 0, shownRound = 0, sending = false, failures = 0;
+    let state = null, deadline = 0, shownRound = 0, sending = false;
 
     // Invite link: the native share sheet on phones, the clipboard elsewhere
     const invite = document.getElementById('inviteButton');
@@ -231,23 +232,6 @@
         }
     }, 200);
 
-    async function poll() {
-        try {
-            const response = await fetch(root.dataset.stateUrl, { headers: { Accept: 'application/json' } });
-            if (!response.ok) throw new Error(response.status);
-            state = await response.json();
-            deadline = Date.now() + (state.seconds || 0) * 1000;
-            failures = 0;
-            document.getElementById('liveOffline').hidden = true;
-            draw();
-        } catch (e) {
-            if (++failures > 2) document.getElementById('liveOffline').hidden = false;
-        }
-        if (!state || (state.phase !== 'finished' && state.phase !== 'expired')) {
-            setTimeout(poll, Number(root.dataset.pollMs));
-        }
-    }
-
     async function answer(option) {
         if (!state || state.phase !== 'question' || state.your_pick || sending) return;
         sending = true;
@@ -262,7 +246,17 @@
         sending = false;
     }
 
-    poll();
+    wfPoll({
+        url: root.dataset.stateUrl, every: Number(root.dataset.pollMs),
+        onState(fresh) {
+            state = fresh;
+            deadline = Date.now() + (state.seconds || 0) * 1000;
+            document.getElementById('liveOffline').hidden = true;
+            draw();
+            if (state.phase === 'finished' || state.phase === 'expired') return false;
+        },
+        onError(failures, gone) { if (failures > 2 || gone) document.getElementById('liveOffline').hidden = false; }
+    });
 })();
 </script>
 {% endif %}
