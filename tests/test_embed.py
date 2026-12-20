@@ -81,7 +81,7 @@ def test_the_widget_shows_yesterdays_round_and_may_be_framed(app, app_ctx):
 def test_other_pages_still_refuse_framing(app):
     response = app.test_client().get('/embed')
     assert response.headers['X-Frame-Options'] == 'DENY'
-    assert response.headers['Content-Security-Policy'] == "frame-ancestors 'none'"
+    assert "frame-ancestors 'none'" in response.headers['Content-Security-Policy']
 
 
 def test_todays_daily_is_never_shown(app, app_ctx):

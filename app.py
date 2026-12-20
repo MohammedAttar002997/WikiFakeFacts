@@ -134,6 +134,7 @@ RATE_LIMITS = {
     'quiz': (20, timedelta(hours=1)),        # AI-generated quizzes per player
     'quiz_ip': (40, timedelta(hours=1)),     # … and per address, across accounts
     'signup': (10, timedelta(hours=1)),      # new accounts per address
+    'pin_ip': (30, timedelta(hours=1)),      # wrong PINs per address, so nobody tries one PIN on every player's name
     'report': (20, timedelta(hours=1)),      # round reports per player
     'push': (20, timedelta(hours=1)),        # reminder switches on/off per player
     'fake': (10, timedelta(hours=1)),        # player fakes sent to the AI check, per player
@@ -203,7 +204,9 @@ def security_headers(response):
         response.headers['Content-Security-Policy'] = 'frame-ancestors *'  # The widget (views/embed.py) is for framing
     else:
         response.headers.setdefault('X-Frame-Options', 'DENY')
-        response.headers.setdefault('Content-Security-Policy', "frame-ancestors 'none'")
+        # … and injected HTML can't load plugins, change where relative links lead or send a form (a PIN) elsewhere
+        response.headers.setdefault('Content-Security-Policy',
+                                    "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'")
     response.headers.setdefault('X-Content-Type-Options', 'nosniff')
     response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
     return response
@@ -250,8 +253,11 @@ def set_language(code):
     """Switch the interface (and default quiz) language, then go back to the page the player was on."""
     if code in UI_LANGUAGES:
         session['language'] = code
-    # Only follow local paths, never another site
-    response = redirect(local_path(request.args.get('next')) or '/')
+    # The page comes from the Referer header, not the link: a link with ?next=<page> is a different URL on every page,
+    # and crawlers following them all used up Vercel's CPU allowance. Only local paths, never another site.
+    referrer = urlparse(request.referrer or '')
+    came_from = referrer.path + (f'?{referrer.query}' if referrer.query else '') if referrer.netloc == request.host else None
+    response = redirect(local_path(request.args.get('next')) or local_path(came_from) or '/')
     response.headers['X-Robots-Tag'] = 'noindex, nofollow'
     return response
 
@@ -775,6 +781,13 @@ def over_limit(kind, who):
     return count_in_window(RateLimit, f'{kind}:{who}'[:120], window, 'hits', 'window_start') > limit
 
 
+def give_back(kind, who):
+    """Uncount one request that over_limit counted."""
+    RateLimit.query.filter(RateLimit.key == f'{kind}:{who}'[:120], RateLimit.hits > 0).update(
+        {'hits': RateLimit.hits - 1}, synchronize_session=False)
+    db.session.commit()
+
+
 def quiz_generation_allowed(user):
     """Whether `user` may have another quiz made by the AI now; flashes why not."""
     if over_limit('quiz', user.id) or over_limit('quiz_ip', client_ip()):
@@ -1273,6 +1286,10 @@ def setup():
         if lockout:
             flash_pin_lockout(lockout)
             return redirect(url_for('index'))
+        # Counted before the PIN is checked, like the lockout, and given back when it was right
+        if over_limit('pin_ip', client_ip()):
+            flash(_("You're going a bit fast. Please wait a few minutes and try again."), "warning")
+            return redirect(url_for('index'))
 
         if not user:
             if len(username) > MAX_NAME_LENGTH:
@@ -1294,6 +1311,7 @@ def setup():
             return redirect(url_for('index'))
 
         clear_failed_pins(key)
+        give_back('pin_ip', client_ip())
         next_url = local_path(session.pop('next_url', None))
         sign_in(user)
 

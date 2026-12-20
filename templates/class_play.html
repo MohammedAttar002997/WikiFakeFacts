@@ -67,6 +67,7 @@
 
 {% block scripts %}
 {% if seat %}
+<script src="{{ url_for('static', filename='js/poll.js') }}"></script>
 <script>
     (function () {
         const T = {{ {
@@ -80,7 +81,7 @@
         const $ = s => root.querySelector(s);
         const fill = (text, values) => text.replace(/\{(\w+)\}/g, (m, k) => (k in values ? values[k] : m));
         const csrf = document.querySelector('meta[name="csrf-token"]').content;
-        let state = null, deadline = 0, failures = 0, sending = false, drawn = null;
+        let state = null, deadline = 0, finishedAt = 0, sending = false, drawn = null;
 
         function show(phase) {
             root.querySelectorAll('[data-phase]').forEach(el => { el.hidden = !el.dataset.phase.split(' ').includes(phase); });
@@ -142,23 +143,6 @@
             if (state && state.phase === 'question') $('[data-timer]').textContent = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
         }, 250);
 
-        async function poll() {
-            try {
-                const response = await fetch(root.dataset.stateUrl, { headers: { Accept: 'application/json' } });
-                if (!response.ok) throw new Error(response.status);
-                state = await response.json();
-                deadline = Date.now() + state.seconds * 1000;
-                failures = 0;
-                $('[data-offline]').hidden = true;
-                draw();
-            } catch (e) {
-                if (++failures > 2) $('[data-offline]').hidden = false;
-            }
-            // After the game, keep listening (more slowly) in case the teacher plays again with the class
-            if (state && state.next) { location.href = '/class/' + encodeURIComponent(state.next); return; }
-            setTimeout(poll, Number(root.dataset.pollMs) * (state && state.phase === 'finished' ? 2 : 1));
-        }
-
         async function answer(option) {
             if (!state || state.phase !== 'question' || (state.me && state.me.pick) || sending) return;
             sending = true;
@@ -173,7 +157,22 @@
             sending = false;
         }
 
-        poll();
+        // After the game, keep listening (more slowly, for half an hour) in case the teacher plays again with the class
+        const AFTER_GAME_MS = 5000, LISTEN_MS = 30 * 60 * 1000;
+        wfPoll({
+            url: root.dataset.stateUrl, every: Number(root.dataset.pollMs),
+            onState(fresh) {
+                state = fresh;
+                deadline = Date.now() + state.seconds * 1000;
+                $('[data-offline]').hidden = true;
+                if (state.next) { location.href = '/class/' + encodeURIComponent(state.next); return false; }
+                draw();
+                if (state.phase !== 'finished') return;
+                finishedAt = finishedAt || Date.now();
+                return Date.now() - finishedAt < LISTEN_MS && AFTER_GAME_MS;
+            },
+            onError(failures, gone) { if (failures > 2 || gone) $('[data-offline]').hidden = false; }
+        });
     })();
 </script>
 {% endif %}
