@@ -70,6 +70,7 @@ app.config['DONATION_URL'] = os.environ.get('DONATION_URL', '').strip()
 # Players (by name, comma-separated) who may open /admin. Without any, the page doesn't exist.
 app.config['ADMIN_USERS'] = os.environ.get('ADMIN_USERS', '')
 # Shared with the timers that call /cron/refill (Vercel sends it as a Bearer token by itself; see ready_pool.py)
+app.config['CUSTOM_QUIZ'] = plans.custom_mode(os.environ.get('CUSTOM_QUIZ'))
 app.config['CRON_SECRET'] = os.environ.get('CRON_SECRET', '')
 # Daily-challenge reminders (reminders.py); without the key pair (make_vapid_keys.py) the option isn't offered
 app.config['VAPID_PUBLIC_KEY'] = os.environ.get('VAPID_PUBLIC_KEY', '')
@@ -187,6 +188,7 @@ def inject_player():
     # What this player's Finn wears, for every page's _finn.html (outfits.py)
     outfit = outfits.parse(me.finn_outfit) if me and me.finn_outfit else {}
     return {'me': me, 'challenge_news': count_challenge_news(me) if me else 0, 'is_admin': admin_views.is_admin(me),
+            'custom_access': plans.custom_access(app.config['CUSTOM_QUIZ'], user_plan(me)),
             'donation_url': donation_url if donation_url.startswith('https://') else None,
             'finn_style': outfits.style(outfit), 'finn_extra': outfits.extra(outfit)}
 
@@ -1015,7 +1017,7 @@ def account():
     }
     plan = user_plan(user)
     quotas = [(feature, plans.QUOTAS[feature][0], plans.left(plan, feature, quota_used(user, feature)))
-              for feature in plans.QUOTAS]
+              for feature in plans.QUOTAS if feature != 'custom' or app.config['CUSTOM_QUIZ'] == 'open']
     return render_template('account.html', user=user, counts=counts, categories=CATEGORIES, plan=plan, quotas=quotas,
                            max_name_length=MAX_NAME_LENGTH, wardrobe=finn_wardrobe(user),
                            max_file_bytes=MAX_FILE_SIZE, max_file_mb=MAX_FILE_MB, photo_max_side=PHOTO_MAX_SIDE)
@@ -1332,7 +1334,10 @@ def custom_quiz():
     if not user:
         return redirect(url_for('index'))
 
+    access = plans.custom_access(app.config['CUSTOM_QUIZ'], user_plan(user))
     if request.method == 'POST':
+        if access != 'open':  # The page shows why, over the form
+            return redirect(url_for('custom_quiz'))
         if not quiz_generation_allowed(user):
             return redirect(url_for('custom_quiz'))
         if not quota_allows(user, 'custom'):
@@ -2014,7 +2019,8 @@ def plus():
     """What the free plan and Plus include (plans.py), and the player's own plan. No payments yet."""
     user = current_user()
     return render_template('plus.html', plan=user_plan(user), plus_until=user.plus_until if user else None,
-                           quotas=plans.QUOTAS, max_freezes=plans.MAX_FREEZES)
+                           quotas=plans.QUOTAS, max_freezes=plans.MAX_FREEZES,
+                           custom_mode=app.config['CUSTOM_QUIZ'])
 
 
 @app.route('/recap')

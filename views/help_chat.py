@@ -27,7 +27,7 @@ WEAK_TOPICS = 3
 
 
 def guide_entries():
-    return help_guide.features(TIMED_ROUND_SECONDS, EVENT_BEST_OF, MAX_FILE_MB)
+    return help_guide.features(TIMED_ROUND_SECONDS, EVENT_BEST_OF, MAX_FILE_MB, app.config['CUSTOM_QUIZ'])
 
 
 def weakest_topics(rows, min_games=WEAK_MIN_GAMES, size=WEAK_TOPICS):
@@ -83,7 +83,8 @@ def chatbot_page():
     """The chat, with this browser's conversation so far."""
     chat = conversation()
     history = json.loads(chat.conversation_json) if chat else []
-    return render_template('chatbot.html', suggestions=rules.QUICK_HELP, history=history)
+    suggestions = [q for q in rules.QUICK_HELP if q['url'] != '/custom_quiz' or app.config['CUSTOM_QUIZ'] != 'soon']
+    return render_template('chatbot.html', suggestions=suggestions, history=history)
 
 
 @app.route('/api/chatbot', methods=['POST'])

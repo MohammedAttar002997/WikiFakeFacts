@@ -29,7 +29,8 @@
         </div>
         <div class="plus-row">
             <span>{{ _('Custom quizzes from your own notes, files and links') }}</span>
-            <span>{{ _('{n} a month').format(n=quotas.custom[0]) }}</span><span class="is-plus">{{ _('Unlimited') }}</span>
+            <span>{% if custom_mode == 'open' %}{{ _('{n} a month').format(n=quotas.custom[0]) }}{% else %}<i class="bi bi-dash-lg"></i>{% endif %}</span>
+            <span class="is-plus">{{ _('Coming soon') if custom_mode == 'soon' else _('Unlimited') }}</span>
         </div>
         <div class="plus-row">
             <span>{{ _('“Why was I wrong?” answers from Finn') }}</span>

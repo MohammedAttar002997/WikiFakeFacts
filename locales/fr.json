@@ -845,5 +845,12 @@
   "{left} of {n} left": "{left} sur {n} restants",
   "Free plan: {left} of {n} custom quizzes left this month.": "Formule gratuite : il vous reste {left} quiz personnalisés sur {n} ce mois-ci.",
   "On the free plan your coach updates once a day. With Plus, after every game.": "Avec la formule gratuite, votre coach se met à jour une fois par jour. Avec Plus, après chaque partie.",
-  "“Why was I wrong?” answers from Finn": "Réponses de Finn à « Pourquoi me suis-je trompé ? »"
+  "“Why was I wrong?” answers from Finn": "Réponses de Finn à « Pourquoi me suis-je trompé ? »",
+  "Choose a category, or search all of Wikipedia.": "Choisissez une catégorie ou cherchez dans tout Wikipédia.",
+  "Coming soon": "Bientôt disponible",
+  "Custom quizzes are on their way": "Les quiz personnalisés arrivent",
+  "Soon you'll be able to turn your own notes, files and links into a quiz. Until then, there's a whole Wikipedia to play with.": "Bientôt, vous pourrez transformer vos notes, fichiers et liens en quiz. En attendant, tout Wikipédia est à vous.",
+  "Custom quizzes are part of Plus": "Les quiz personnalisés font partie de Plus",
+  "With Plus you can turn your own notes, files and links into quizzes, as many as you like.": "Avec Plus, vous pouvez transformer vos notes, fichiers et liens en quiz, autant que vous voulez.",
+  "What you uploaded before is still saved for you. You can delete it here.": "Ce que vous avez importé avant est toujours enregistré. Vous pouvez le supprimer ici."
 }

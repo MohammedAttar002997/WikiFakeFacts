@@ -1,9 +1,14 @@
 {% extends "base.html" %}
 
 {% block title %}{{ _('Create Custom Quiz') }} · WikiFakeFact{% endblock %}
-{% from "_macros.html" import length_tiles, difficulty_tiles, language_select, reveal_words %}
+{% from "_macros.html" import length_tiles, difficulty_tiles, language_select, reveal_words, finn %}
 
 {% block content %}
+{# Closed (the CUSTOM_QUIZ setting): the form stays as a preview nobody can use, under a card that says why. Saved uploads
+   leave the form then and are listed below it, so players can still delete them. #}
+{% set closed = custom_access != 'open' %}
+{% set saved_uploads = uploads if closed else [] %}
+{% set uploads = [] if closed else uploads %}
 {% set open_uploads = uploads and request.args.get('tab') == 'uploads' %}
 <div class="row justify-content-center">
     <div class="col-lg-9">
@@ -13,7 +18,27 @@
             <p>{{ _('Turn any document or article into a spot-the-fake challenge.') }}</p>
         </div>
 
-        <form action="/custom_quiz" method="POST" enctype="multipart/form-data" id="customQuizForm"
+        {% if closed %}
+        <div class="soon">
+            <div class="soon-card wf-card">
+                <div class="soon-finn">{{ finn('search' if custom_access == 'soon' else 'happy') }}</div>
+                {% if custom_access == 'soon' %}
+                <span class="plus-chip"><i class="bi bi-hourglass-split"></i>{{ _('Coming soon') }}</span>
+                <h2>{{ _('Custom quizzes are on their way') }}</h2>
+                <p>{{ _("Soon you'll be able to turn your own notes, files and links into a quiz. Until then, there's a whole Wikipedia to play with.") }}</p>
+                {% else %}
+                <span class="plus-chip"><i class="bi bi-gem"></i>Plus</span>
+                <h2>{{ _('Custom quizzes are part of Plus') }}</h2>
+                <p>{{ _('With Plus you can turn your own notes, files and links into quizzes, as many as you like.') }}</p>
+                {% endif %}
+                <div class="d-flex flex-column flex-sm-row justify-content-center gap-2">
+                    {% if custom_access == 'plus' %}<a href="{{ url_for('plus') }}" class="btn btn-primary">{{ _('What Plus adds') }}</a>{% endif %}
+                    <a href="/setup" class="btn {{ 'btn-primary' if custom_access == 'soon' else 'btn-outline-primary' }}">{{ _('Play a quiz') }}</a>
+                    {% if custom_access == 'soon' %}<a href="{{ url_for('topics_index') }}" class="btn btn-outline-primary">{{ _('Browse topics') }}</a>{% endif %}
+                </div>
+            </div>
+        {% endif %}
+        <form action="/custom_quiz" method="POST" enctype="multipart/form-data" id="customQuizForm"{% if closed %} inert aria-hidden="true"{% endif %}
               class="wf-card wf-card-pad" data-loading="{{ _('Building your custom quiz…') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <section class="mb-5">
@@ -127,6 +152,26 @@
                 <a href="/setup" class="btn btn-outline-primary btn-lg px-5">{{ _('Back to Setup') }}</a>
             </div>
         </form>
+        {% if closed %}
+        </div>
+        {% endif %}
+        {% if saved_uploads %}
+        <div class="wf-card wf-card-pad mt-4" id="savedUploads">
+            <div class="section-label"><i class="bi bi-folder2-open text-brand fs-4"></i>{{ _('Your uploads') }}</div>
+            <p class="small text-muted">{{ _('What you uploaded before is still saved for you. You can delete it here.') }}</p>
+            {% for upload in saved_uploads %}
+            <form method="POST" action="{{ url_for('delete_upload', content_id=upload.id) }}" class="d-flex align-items-center gap-3 py-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <span class="flex-grow-1 min-w-0">
+                    <span class="d-block fw-bold text-truncate">{{ upload.title }}</span>
+                    <span class="d-block small text-muted">{{ upload.created_at|date }}</span>
+                </span>
+                <button class="btn btn-sm btn-outline-danger" data-confirm="{{ _('Delete “{title}” from your uploads?').format(title=upload.title) }}"
+                        aria-label="{{ _('Delete {title}').format(title=upload.title) }}" title="{{ _('Delete') }}"><i class="bi bi-trash3"></i></button>
+            </form>
+            {% endfor %}
+        </div>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

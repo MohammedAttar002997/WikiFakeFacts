@@ -19,7 +19,8 @@ from data import AIAnalysis, GeneratedQuiz, wikipedia_url  # noqa: E402
 from models import User  # noqa: E402
 
 # Tests post forms directly, so CSRF checks are off here; test_csrf.py turns them back on
-flask_app.config.update(TESTING=True, WTF_CSRF_ENABLED=False)
+# Custom quizzes are closed by default (CUSTOM_QUIZ); the tests cover the feature, and test_custom_quiz_closed.py the rest
+flask_app.config.update(TESTING=True, WTF_CSRF_ENABLED=False, CUSTOM_QUIZ='open')
 with flask_app.app_context():
     init_database()
 
