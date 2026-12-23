@@ -20,6 +20,21 @@ LONG_LENGTH = '3'                        # The setup form's id for "Long (10 rou
 MAX_FREEZES = {FREE: 2, PLUS: 5}         # Streak freezes a player can hold (streaks.py)
 
 
+# Who can make custom quizzes (the CUSTOM_QUIZ setting): nobody yet, Plus players, or everyone (free within QUOTAS)
+CUSTOM_MODES = ('soon', 'plus', 'open')
+
+
+def custom_mode(setting):
+    """The CUSTOM_QUIZ setting as one of CUSTOM_MODES; missing or misspelled keeps the feature closed."""
+    setting = (setting or '').strip().lower()
+    return setting if setting in CUSTOM_MODES else 'soon'
+
+
+def custom_access(mode, plan):
+    """'open' when a player on `plan` can make custom quizzes, otherwise why not: 'soon' or 'plus'."""
+    return 'open' if mode == 'plus' and plan == PLUS else mode
+
+
 def plan_of(plus_until, now):
     """FREE or PLUS for a player whose Plus runs until `plus_until` (None: never had it)."""
     return PLUS if plus_until and plus_until > now else FREE

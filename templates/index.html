@@ -65,7 +65,7 @@
     <h2 class="home-title text-center reveal-words">{{ words(_('How to play')) }}</h2>
     <div class="home-steps">
         {% for icon, title, text in [
-            ('bi-grid-3x3-gap-fill', _('1. Pick a topic'), _('Choose from 7 categories, or upload your own document or URL.')),
+            ('bi-grid-3x3-gap-fill', _('1. Pick a topic'), _('Choose from 7 categories, or upload your own document or URL.') if custom_access == 'open' else _('Choose a category, or search all of Wikipedia.')),
             ('bi-search', _('2. Spot the fake'), _('Each round shows four facts. Three are real, one is a convincing lie.')),
             ('bi-bar-chart-fill', _('3. Level up'), _('Climb the leaderboard and get AI coaching on your weak spots.')),
         ] %}

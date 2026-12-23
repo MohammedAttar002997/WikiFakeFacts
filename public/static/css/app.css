@@ -2115,6 +2115,17 @@ details.wf-card > summary { cursor: pointer; list-style-position: inside; }
 .hero-play .btn-arrow { background: #f1ebff; }
 @media (max-width: 576px) { .hero-play { width: 100%; justify-content: center; } }
 
+/* ---------- Custom quiz, while it's closed --------------------------------------------- */
+/* The top of the form shows through as a blurred preview; the card lies over it */
+.soon { position: relative; border-radius: 1.5rem; overflow: hidden; }
+.soon > form { position: absolute; inset: 0; overflow: hidden; filter: blur(5px); opacity: .55; user-select: none; }
+.soon-card { position: relative; z-index: 1; width: min(30rem, calc(100% - 2rem)); margin: 3.5rem auto; padding: 1.75rem; text-align: center;
+    box-shadow: var(--wf-shadow-lg); }
+.soon-card h2 { margin: .9rem 0 .5rem; font-size: 1.5rem; }
+.soon-card p { color: var(--wf-muted); margin-bottom: 1.25rem; }
+.soon-finn { width: 8rem; margin: 0 auto .75rem; }
+@media (max-width: 576px) { .soon-card { margin: 1.25rem auto; padding: 1.25rem; } }
+
 /* ---------- Plus (plans.py) ---------------------------------------------------------- */
 .plus-chip { display: inline-flex; align-items: center; gap: .25rem; padding: .1rem .55rem; border-radius: 999px; font-size: .72rem;
     font-weight: 700; color: #fff; background: linear-gradient(135deg, var(--wf-hero-from), var(--wf-hero-to)); }

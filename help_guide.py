@@ -12,11 +12,20 @@ from default_text import DIFFICULTY_OPTIONS, GAME_LENGTH_OPTIONS, TOPICS
 Feature = namedtuple('Feature', 'name how url')
 
 
-def features(timed_seconds, event_best_of, max_file_mb):
-    """The guide's entries. The arguments are settings that live in app.py, passed in to keep this module pure."""
+def features(timed_seconds, event_best_of, max_file_mb, custom_quiz='open'):
+    """The guide's entries. The arguments are settings that live in app.py, passed in to keep this module pure.
+    `custom_quiz` is the CUSTOM_QUIZ setting (plans.CUSTOM_MODES)."""
     lengths = ', '.join(GAME_LENGTH_OPTIONS.values())
     levels = ', '.join(DIFFICULTY_OPTIONS.values())
     points = ', '.join(f'{level.split(" (")[0]} {n}' for level, n in leagues.POINTS.items())
+    custom = (f'Make a quiz from your own content: upload a PDF, TXT or DOCX file (up to {max_file_mb} MB), paste text, '
+              'or paste a link to a web page. Earlier uploads can be replayed. Scanned PDFs (photos of pages) have no text '
+              'to read, so paste the text instead.')
+    if custom_quiz == 'soon':
+        custom = ('Coming soon: quizzes from your own files, notes and links. They can\'t be made yet and there is no date. '
+                  'Until then, "Any topic" on game setup searches all of Wikipedia.')
+    elif custom_quiz == 'plus':
+        custom += ' Part of Plus.'
     return [
         Feature('How a round works', 'Each round shows four statements from a Wikipedia article: three are true and '
                 'one was changed to be fake. Pick the fake. After the quiz, the answer review shows the fake, why it '
@@ -50,9 +59,7 @@ def features(timed_seconds, event_best_of, max_file_mb):
                 'Other players then try to spot it. The Player fakes page lists them to play.', '/fakes'),
         Feature('Practice your mistakes', 'After a quiz or on My Progress: a practice round made of rounds you got '
                 'wrong before. No score, no AI wait.', '/analysis'),
-        Feature('Custom quiz', f'Make a quiz from your own content: upload a PDF, TXT or DOCX file (up to '
-                f'{max_file_mb} MB), paste text, or paste a link to a web page. Earlier uploads can be replayed. '
-                'Scanned PDFs (photos of pages) have no text to read, so paste the text instead.', '/custom_quiz'),
+        Feature('Custom quiz', custom, '/custom_quiz'),
         Feature('My progress', 'An AI analysis of how you play: strongest and weakest topics, and tips. Past quizzes '
                 'are in the history.', '/analysis'),
         Feature('Quiz history', 'Every quiz you played, with the answer review.', '/history'),

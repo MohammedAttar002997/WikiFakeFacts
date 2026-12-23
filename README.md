@@ -72,6 +72,8 @@ SECRET_KEY="a long random string"   # signs login cookies; generate one with: py
 FLASK_DEBUG=1                       # development only: auto-reload and in-browser debugger
 # Optional: a custom OpenAI base URL
 # OPENAI_BASE_URL="https://api.openai.com/v1"
+# Optional: who can make custom quizzes: soon (default, "coming soon" page), plus (Plus players) or open (everyone)
+# CUSTOM_QUIZ="open"
 # Optional: which OpenAI models to use (these are the defaults)
 # OPENAI_QUIZ_MODEL="gpt-4o-mini"
 # OPENAI_ANALYSIS_MODEL="gpt-5-mini"
