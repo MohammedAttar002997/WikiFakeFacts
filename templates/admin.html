@@ -33,6 +33,7 @@
             <div class="stat-tile"><div class="value">{{ stats.players['7 days'] }}</div><div class="label">Active, 7 days</div></div>
             <div class="stat-tile"><div class="value">{{ stats.ai['30 days'].total }}</div><div class="label">AI quizzes, 30 days</div></div>
             <div class="stat-tile"><div class="value{% if t.reports %} text-warning{% endif %}">{{ t.reports }}</div><div class="label">Open reports</div></div>
+            <div class="stat-tile"><div class="value{% if stats.feedback.open %} text-warning{% endif %}">{{ stats.feedback.open }}</div><div class="label">New feedback</div></div>
             <div class="stat-tile"><div class="value{% if t.errors_7d %} text-danger{% endif %}">{{ t.errors_7d }}</div><div class="label">Errors, 7 days</div></div>
         </div>
 
@@ -123,6 +124,33 @@
             </div>
             {% else %}<p class="text-muted mb-0">No open reports.</p>{% endfor %}
             <p class="small text-muted mt-3 mb-0"><strong>Hide this round</strong>: it's left out of daily challenges and the guest round from now on, and quizzes that contain it can't be replayed as a challenge. <strong>Mark as checked</strong>: the round was fine; the report just leaves this list. Both apply to every report of the same round.</p>
+        </div>
+
+        {% macro feedback_item(item, name, actions) %}
+        <div class="admin-report">
+            <div class="small text-muted">{{ item.created_at.strftime('%Y-%m-%d %H:%M') }} UTC · {{ name or 'not signed in' }} · <span class="chip">{{ item.kind }}</span> · {{ item.language }}</div>
+            <div class="mt-1 text-break" dir="auto" style="white-space: pre-line">{{ item.message }}</div>
+            <div class="admin-report-actions">
+                {% for action, label, style in actions %}
+                <form method="post" action="{{ url_for('admin_feedback_action', feedback_id=item.id, action=action) }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm {{ style }}"{% if action == 'delete' %} onclick="return confirm('Delete this message for good?')"{% endif %}>{{ label }}</button>
+                </form>
+                {% endfor %}
+            </div>
+        </div>
+        {% endmacro %}
+        {% set delete = ('delete', 'Delete', 'btn-outline-danger') %}
+        <div class="wf-card wf-card-pad mb-4" id="feedback">
+            <div class="section-label"><i class="bi bi-chat-heart-fill text-brand fs-4"></i>Feedback <span class="text-muted small fw-normal ms-2">newest 30 of {{ stats.feedback.open }}</span></div>
+            {% for item, name in stats.feedback.new %}{{ feedback_item(item, name, [('done', 'Done', 'btn-outline-secondary'), delete]) }}
+            {% else %}<p class="text-muted mb-0">No new feedback.</p>{% endfor %}
+            {% if stats.feedback.handled %}
+            <details class="mt-3">
+                <summary class="small fw-bold">Done, newest 10</summary>
+                {% for item, name in stats.feedback.handled %}{{ feedback_item(item, name, [('reopen', 'Undo', 'btn-outline-secondary'), delete]) }}{% endfor %}
+            </details>
+            {% endif %}
         </div>
 
         {# Plus (plans.py): switched on by hand until payments exist #}

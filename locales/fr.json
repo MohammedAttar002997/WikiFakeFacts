@@ -845,5 +845,21 @@
   "{left} of {n} left": "{left} sur {n} restants",
   "Free plan: {left} of {n} custom quizzes left this month.": "Formule gratuite : il vous reste {left} quiz personnalisés sur {n} ce mois-ci.",
   "On the free plan your coach updates once a day. With Plus, after every game.": "Avec la formule gratuite, votre coach se met à jour une fois par jour. Avec Plus, après chaque partie.",
-  "“Why was I wrong?” answers from Finn": "Réponses de Finn à « Pourquoi me suis-je trompé ? »"
+  "“Why was I wrong?” answers from Finn": "Réponses de Finn à « Pourquoi me suis-je trompé ? »",
+  "Feedback": "Votre avis",
+  "Tell us what you think": "Dites-nous ce que vous en pensez",
+  "An idea, something broken or something you love: it all helps make the game better.": "Une idée, un problème ou quelque chose que vous adorez : tout aide à améliorer le jeu.",
+  "What is it about?": "De quoi s'agit-il ?",
+  "Idea": "Idée",
+  "Problem": "Problème",
+  "Praise": "Compliment",
+  "Your message": "Votre message",
+  "What happened, or what would you like to see?": "Que s'est-il passé, ou qu'aimeriez-vous voir ?",
+  "We see your player name with the message.": "Nous voyons votre nom de joueur avec le message.",
+  "You're not signed in, so the message is anonymous.": "Vous n'êtes pas connecté, le message est donc anonyme.",
+  "Please leave out private details like your PIN. We can't reply here.": "N'indiquez pas de données privées comme votre code PIN. Nous ne pouvons pas répondre ici.",
+  "Send feedback": "Envoyer",
+  "Is a fact in a quiz wrong? Use “Report a problem” under that round in the answer review, so we know which one.": "Un fait est faux dans un quiz ? Utilisez « Signaler un problème » sous cette manche dans la revue des réponses, pour que nous sachions laquelle.",
+  "Pick what it is about and write a few words.": "Choisissez le sujet et écrivez quelques mots.",
+  "Thank you! We read every message.": "Merci ! Nous lisons tous les messages."
 }

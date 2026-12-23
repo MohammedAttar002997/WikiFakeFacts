@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import finn, reveal_words %}
+
+{% block title %}{{ _('Feedback') }} · WikiFakeFact{% endblock %}
+
+{% block content %}
+<div class="challenge-screen">
+    <div class="page-head">
+        {{ finn('happy', 'feedback-finn') }}
+        <h1 class="reveal-words">{{ reveal_words(_('Tell us what you think')) }}</h1>
+        <p>{{ _('An idea, something broken or something you love: it all helps make the game better.') }}</p>
+    </div>
+
+    <form action="{{ url_for('feedback') }}" method="POST" class="wf-card wf-card-pad" id="feedbackForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="form_id" value="{{ form_id }}">
+        <fieldset class="mb-4">
+            <legend class="form-label fw-bold fs-6">{{ _('What is it about?') }}</legend>
+            <div class="row g-2">
+                {% for key, icon, name in kinds %}
+                <div class="col-6 col-sm-3">
+                    <input class="tile-input" type="radio" name="kind" id="kind-{{ key }}" value="{{ key }}" required{% if key == kind %} checked{% endif %}>
+                    <label class="tile feedback-tile" for="kind-{{ key }}">
+                        <i class="bi bi-check-circle-fill tile-check"></i>
+                        <span class="tile-emoji" aria-hidden="true">{{ icon }}</span>
+                        <span class="tile-title">{{ name }}</span>
+                    </label>
+                </div>
+                {% endfor %}
+            </div>
+        </fieldset>
+        <label for="message" class="form-label fw-bold">{{ _('Your message') }}</label>
+        <textarea class="form-control" id="message" name="message" rows="6" required minlength="{{ min_message }}" maxlength="{{ max_message }}"
+                  aria-describedby="messageHelp" placeholder="{{ _('What happened, or what would you like to see?') }}">{{ message }}</textarea>
+        <div class="form-text mb-4" id="messageHelp">
+            {% if me %}{{ _('We see your player name with the message.') }}{% else %}{{ _("You're not signed in, so the message is anonymous.") }}{% endif %}
+            {{ _("Please leave out private details like your PIN. We can't reply here.") }}
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg w-100"><i class="bi bi-send-fill me-2" aria-hidden="true"></i>{{ _('Send feedback') }}</button>
+    </form>
+    <p class="small text-muted text-center mt-3">{{ _('Is a fact in a quiz wrong? Use “Report a problem” under that round in the answer review, so we know which one.') }}</p>
+</div>
+{% endblock %}

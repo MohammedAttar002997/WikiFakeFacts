@@ -67,6 +67,8 @@ def features(timed_seconds, event_best_of, max_file_mb):
                 'fakes. They show on your profile and unlock outfits for Finn.', '/account'),
         Feature('Report a wrong round', 'In the answer review of your own quiz, "Report a problem" under the round.',
                 '/history'),
+        Feature('Send feedback', 'An idea, a problem or praise for the people who make the game: the Feedback link at the '
+                'bottom of every page. No account needed; there are no replies.', '/feedback'),
         Feature('Put a round on your website', 'A widget with a round of the day for blogs and school sites; copy '
                 'the code.', '/embed'),
         Feature('Language', 'The site comes in English, Spanish, French, German, Italian, Portuguese and Arabic: '
