@@ -11,7 +11,7 @@ from datetime import timedelta
 from sqlalchemy import func
 
 from badges import TOPIC_CATEGORY
-from models import (ChatbotSession, CustomContent, DailyChallenge, ErrorLog, HiddenRound, LiveMatch, PlayerFake,
+from models import (ChatbotSession, CustomContent, DailyChallenge, ErrorLog, Feedback, HiddenRound, LiveMatch, PlayerFake,
                     QuizSession, ReadyQuiz, RoundReport, Score, User, db)
 
 CHART_DAYS = 30
@@ -91,6 +91,11 @@ def dashboard(now):
     live = dict(db.session.query(LiveMatch.state, func.count(LiveMatch.id))
                 .filter(since(LiveMatch.created_at, now, 30)).group_by(LiveMatch.state).all())
 
+    def messages(query, size):
+        """[(message, player's name or None)] for the newest `size` of `query`."""
+        return (query.outerjoin(User, Feedback.user_id == User.id).add_columns(User.username)
+                .order_by(Feedback.id.desc()).limit(size).all())
+
     return {
         'totals': {'players': count(User.query), 'games': count(Score.query),
                    'reports': count(open_reports), 'hidden_rounds': count(HiddenRound.query), 'errors_7d': count(ErrorLog.query.filter(
@@ -105,6 +110,11 @@ def dashboard(now):
             'reported': PlayerFake.query.filter(PlayerFake.reports > 0, PlayerFake.status.is_(None))
                         .order_by(PlayerFake.reports.desc(), PlayerFake.id.desc()).limit(20).all(),
             'hidden': PlayerFake.query.filter_by(status='hidden').order_by(PlayerFake.id.desc()).limit(10).all(),
+        },
+        'feedback': {
+            'open': count(Feedback.query.filter(Feedback.handled_at.is_(None))),
+            'new': messages(Feedback.query.filter(Feedback.handled_at.is_(None)), 30),
+            'handled': messages(Feedback.query.filter(Feedback.handled_at.isnot(None)), 10),
         },
         'ready_in_stock': count(ReadyQuiz.query.filter(ReadyQuiz.used_at.is_(None))),
         'errors': ErrorLog.query.order_by(ErrorLog.id.desc()).limit(10).all(),

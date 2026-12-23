@@ -39,7 +39,7 @@ def test_the_guide_takes_its_numbers_from_the_settings():
 
 def test_the_guide_covers_the_features_people_ask_about():
     text = help_guide.guide_text(entries())
-    for page in ('/daily', '/league', '/challenges', '/join', '/fakes', '/friends', '/custom_quiz', '/embed', '/try'):
+    for page in ('/daily', '/league', '/challenges', '/join', '/fakes', '/friends', '/custom_quiz', '/embed', '/try', '/feedback'):
         assert f'({page})' in text
 
 

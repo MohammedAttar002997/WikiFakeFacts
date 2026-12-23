@@ -25,7 +25,7 @@ from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from models import (db, utcnow, User, Score, QuizSession, CustomContent, ChatbotSession, PlayerAnalysis, DailyChallenge,
                     UserBadge, PinAttempt, RateLimit, ErrorLog, LiveMatch, RoundReport, ReadyQuiz, HiddenRound,
-                    PushSubscription)
+                    PushSubscription, Feedback)
 from data import get_ai_response, get_ai_analysis, AIAnalysis, explain_mistake
 from why_wrong import fake_of, missed_round
 # Used by views/fakes.py as core.*, so tests stub them here
@@ -142,6 +142,7 @@ RATE_LIMITS = {
     'suggest': (150, timedelta(minutes=10)),  # topic suggestions while typing, per player
     'topic': (30, timedelta(hours=1)),        # typed topics sent to the AI age check, per player
     'follow': (60, timedelta(hours=1)),       # players followed, per player
+    'feedback': (10, timedelta(hours=1)),     # feedback messages, per player (or per address when signed out)
     'why': (20, timedelta(hours=1)),          # "Why was I wrong?" answers from Finn, per player
 }
 MAX_CHAT_MESSAGE = 500  # Characters
@@ -983,7 +984,7 @@ def delete_player_data(user, chat_id=None):
     classroom_views.delete_rooms_of(user)
     league_views.forget_player(user)
     friend_views.forget_player(user)
-    for model in (PushSubscription, RoundReport, UserBadge, PlayerAnalysis, Score, QuizSession, CustomContent):
+    for model in (Feedback, PushSubscription, RoundReport, UserBadge, PlayerAnalysis, Score, QuizSession, CustomContent):
         model.query.filter_by(user_id=user.id).delete()
     if chat_id:
         ChatbotSession.query.filter_by(session_id=chat_id).delete()
@@ -2358,3 +2359,4 @@ from views import topics as topic_views  # noqa: E402,F401
 from views import friends as friend_views  # noqa: E402
 from views import embed as embed_views  # noqa: E402,F401
 from views import help_chat  # noqa: E402,F401
+from views import feedback as feedback_views  # noqa: E402,F401

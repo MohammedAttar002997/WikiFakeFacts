@@ -2139,6 +2139,11 @@ details.wf-card > summary { cursor: pointer; list-style-position: inside; }
     .pack-card h2 { text-align: start; }
 }
 
+/* ---------- Feedback page ---------------------------------------------------------- */
+.feedback-finn { width: 7rem; margin: 0 auto 1rem; }
+.feedback-tile { min-height: 0; padding: .9rem .5rem; }
+.feedback-tile .tile-emoji { font-size: 1.6rem; }
+
 /* ---------- Home: signed in ---------------------------------------------------------- */
 /* A signed-in player gets a welcome and a button straight to the setup page instead of the name + PIN form */
 .hero-welcome { margin-top: 1.5rem; }

@@ -298,6 +298,18 @@ class Follow(db.Model):
     followed_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, index=True)
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
 
+class Feedback(db.Model):
+    """A message from the feedback page (views/feedback.py), read on /admin."""
+    __table_args__ = (db.UniqueConstraint('form_id', name='uq_feedback_form'),)
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=True, index=True)  # None: not signed in
+    kind = db.Column(db.String(20), nullable=False)  # A key of views.feedback.KINDS
+    message = db.Column(db.Text, nullable=False)
+    language = db.Column(db.String(5), nullable=False)  # The screen's language when it was sent
+    form_id = db.Column(db.String(32), nullable=False)  # Random per page view, so a double click saves it once
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+    handled_at = db.Column(db.DateTime, nullable=True)  # When the owner ticked it off
+
 class ErrorLog(db.Model):
     """Unexpected errors, kept because Vercel's own logs only last minutes. Only the newest few hundred are kept,
     and nothing about the player: just the page, the error and where in the code it happened."""
