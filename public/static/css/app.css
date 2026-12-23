@@ -11,11 +11,16 @@
     --wf-accent: #f59e0b;
 
     --wf-bg: #f5f3ff;
+    /* Site background: three soft glows and a faint pattern (body::before / ::after) */
+    --wf-glow-1: rgba(124, 58, 237, .16);
+    --wf-glow-2: rgba(219, 39, 119, .13);
+    --wf-glow-3: rgba(59, 130, 246, .13);
+    --wf-pattern: rgba(109, 40, 217, .075);
     --wf-surface: #ffffff;
     --wf-surface-2: #faf8ff;
     --wf-border: #e7e2f5;
     --wf-text: #1f1636;
-    --wf-muted: #6b6485;
+    --wf-muted: #5d5677;
     --wf-shadow: 0 10px 30px -12px rgba(46, 16, 101, 0.18);
     --wf-shadow-lg: 0 24px 50px -20px rgba(46, 16, 101, 0.35);
 
@@ -53,6 +58,10 @@
     --wf-brand-soft: rgba(167, 139, 250, 0.14);
 
     --wf-bg: #0f0b1a;
+    --wf-glow-1: rgba(124, 58, 237, .26);
+    --wf-glow-2: rgba(157, 23, 77, .22);
+    --wf-glow-3: rgba(37, 99, 235, .15);
+    --wf-pattern: rgba(167, 139, 250, .06);
     --wf-surface: #1a1429;
     --wf-surface-2: #221a35;
     --wf-border: #2f2645;
@@ -89,6 +98,31 @@ body {
     background-color: var(--wf-bg);
     color: var(--wf-text);
     transition: background-color .25s ease, color .25s ease;
+}
+
+/* The site's background, behind everything and standing still while the page scrolls. Two fixed layers instead of
+   background-attachment: fixed, which iPhones don't support. The widget for other sites (.embed-body) stays plain. */
+body:not(.embed-body)::before,
+body:not(.embed-body)::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+}
+body:not(.embed-body)::before {
+    background:
+        radial-gradient(60rem 40rem at 8% -5%, var(--wf-glow-1), transparent 70%),
+        radial-gradient(50rem 38rem at 100% 30%, var(--wf-glow-2), transparent 70%),
+        radial-gradient(55rem 40rem at 25% 110%, var(--wf-glow-3), transparent 70%);
+}
+body:not(.embed-body)::after {
+    background-color: var(--wf-pattern);
+    -webkit-mask: url('../img/bg-pattern.svg') 0 0 / 360px 360px repeat;
+    mask: url('../img/bg-pattern.svg') 0 0 / 360px 360px repeat;
+}
+@media print, (prefers-contrast: more) {
+    body::before, body::after { display: none !important; }
 }
 
 main { flex: 1 0 auto; }
