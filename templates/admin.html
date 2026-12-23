@@ -142,7 +142,7 @@
         {% endmacro %}
         {% set delete = ('delete', 'Delete', 'btn-outline-danger') %}
         <div class="wf-card wf-card-pad mb-4" id="feedback">
-            <div class="section-label"><i class="bi bi-chat-heart-fill text-brand fs-4"></i>Feedback <span class="text-muted small fw-normal ms-2">newest 30 of {{ stats.feedback.open }}</span></div>
+            <div class="section-label"><i class="bi bi-chat-heart-fill text-brand fs-4"></i>Feedback <span class="text-muted small fw-normal ms-2">{{ stats.feedback.open }} open, newest 30 shown</span></div>
             {% for item, name in stats.feedback.new %}{{ feedback_item(item, name, [('done', 'Done', 'btn-outline-secondary'), delete]) }}
             {% else %}<p class="text-muted mb-0">No new feedback.</p>{% endfor %}
             {% if stats.feedback.handled %}
