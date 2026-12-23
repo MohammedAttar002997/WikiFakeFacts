@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="360" viewBox="0 0 360 360" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<!-- Used as a mask (app.css), so only the shapes count; the colour comes from the theme -->
+<g transform="rotate(-14 62 62)"><circle cx="56" cy="56" r="17"/><path d="M69 69l16 16"/></g>
+<g transform="rotate(8 196 48)"><circle cx="196" cy="48" r="17"/><path d="M188 49l6 6 11-13"/></g>
+<g transform="rotate(12 306 92)"><rect x="284" y="70" width="44" height="32" rx="8"/><path d="M296 102v11l11-11M295 82h22M295 91h14"/></g>
+<g transform="rotate(-8 126 142)"><circle cx="126" cy="142" r="17"/><path d="M119 135l14 14M133 135l-14 14"/></g>
+<g transform="rotate(10 236 172)"><path d="M212 156c9-4 17-3 24 2 7-5 15-6 24-2v31c-9-4-17-3-24 2-7-5-15-6-24-2zM236 158v31"/></g>
+<path d="M46 208c2 11 5 14 16 16-11 2-14 5-16 16-2-11-5-14-16-16 11-2 14-5 16-16z"/>
+<g transform="rotate(14 150 262)"><circle cx="144" cy="256" r="17"/><path d="M157 269l16 16"/></g>
+<g transform="rotate(-10 310 232)"><circle cx="310" cy="232" r="17"/><path d="M302 233l6 6 11-13"/></g>
+<g transform="rotate(-10 66 314)"><rect x="44" y="296" width="44" height="32" rx="8"/><path d="M76 328v11l-11-11M55 308h22M55 317h14"/></g>
+<g transform="rotate(9 242 314)"><circle cx="242" cy="314" r="17"/><path d="M235 307l14 14M249 307l-14 14"/></g>
+<path d="M326 300c2 9 4 11 13 13-9 2-11 4-13 13-2-9-4-11-13-13 9-2 11-4 13-13z"/>
+</svg>
