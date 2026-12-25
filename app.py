@@ -4,7 +4,9 @@ import os
 import json
 import random
 import secrets
+import time
 import traceback
+from types import SimpleNamespace
 from datetime import datetime, timedelta
 
 import click
@@ -867,12 +869,38 @@ def daily_players_today():
             .filter(DailyChallenge.date == today_utc()).count())
 
 
+# Visitors see home page numbers up to this old (per server), so that their visits, many of them crawlers', don't wake
+# the database, which is paid for by the hour it's awake (Neon)
+HOME_NUMBERS_SECONDS = 6 * 3600
+_home_cache = {'at': 0.0, 'date': None, 'numbers': None}
+
+
+def home_numbers():
+    """(quizzes of today's challenge played, the top players) for the home page: fresh for a signed-in player, whose
+    page needs the database anyway, and remembered for visitors. Only what the page shows is kept."""
+    today, numbers = today_utc(), _home_cache['numbers']
+    if (current_user() or numbers is None or _home_cache['date'] != today
+            or time.monotonic() - _home_cache['at'] > HOME_NUMBERS_SECONDS):
+        top = [{'user': SimpleNamespace(id=row['user'].id, username=row['user'].username,
+                                        avatar_updated_at=row['user'].avatar_updated_at),
+                'quizzes': row['quizzes'], 'percentage': row['percentage'], 'rating': row['rating']}
+               for row in ranked_players([])[:HOME_TOP_PLAYERS]]
+        numbers = (daily_players_today(), top)
+        _home_cache.update(at=time.monotonic(), date=today, numbers=numbers)
+    return numbers
+
+
+def forget_home_numbers():
+    """After a player is deleted or changes how they look: the home page mustn't go on showing them as they were."""
+    _home_cache['numbers'] = None
+
+
 @app.route('/')
 def index():
     # The home page shows today's topic (no AI call: the topic is fixed by the date) and the top of the leaderboard
+    daily_played, top_players = home_numbers()
     return render_template('index.html', daily_topic=daily_topic(today_utc()), daily_rounds=DAILY_ROUNDS,
-                           daily_difficulty=DAILY_DIFFICULTY, daily_played=daily_players_today(),
-                           top_players=ranked_players([])[:HOME_TOP_PLAYERS])
+                           daily_difficulty=DAILY_DIFFICULTY, daily_played=daily_played, top_players=top_players)
 
 
 GUEST_ROUND_DAYS = 30  # Past daily challenges a guest round can come from
@@ -990,6 +1018,7 @@ def delete_player_data(user, chat_id=None):
         ChatbotSession.query.filter_by(session_id=chat_id).delete()
     db.session.delete(user)
     db.session.commit()
+    forget_home_numbers()
 
 
 def check_account_pin(user, pin):
@@ -1061,6 +1090,7 @@ def change_photo():
     if request.form.get('remove'):
         user.avatar = user.avatar_updated_at = None
         db.session.commit()
+        forget_home_numbers()
         flash(_("Your photo has been removed."), "success")
         return redirect(url_for('account'))
 
@@ -1075,6 +1105,7 @@ def change_photo():
     user.avatar = image
     user.avatar_updated_at = utcnow()
     db.session.commit()
+    forget_home_numbers()
     flash(_("Your new photo is saved."), "success")
     return redirect(url_for('account'))
 
@@ -1108,6 +1139,7 @@ def change_name():
         user.username = new_name
         try:
             db.session.commit()
+            forget_home_numbers()
         except IntegrityError:
             # Someone else took the name since the check
             db.session.rollback()
