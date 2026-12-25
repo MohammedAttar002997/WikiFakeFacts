@@ -3,7 +3,6 @@ import json
 from datetime import timedelta
 
 import pytest
-from sqlalchemy import event
 
 import topic_pages as rules
 from app import db
@@ -86,18 +85,6 @@ def test_the_answer_is_checked_against_the_round_shown(app, app_ctx):
     assert guest.post(f'/topic/{SLUG}', data={'option': 'It is in Paris.'}).headers['Location'].endswith(SLUG)
     guest.get(f'/topic/{SLUG}')
     assert guest.post(f'/topic/{SLUG}', data={'option': 'Made up'}).headers['Location'].endswith(SLUG)
-
-
-@pytest.fixture
-def queries(app_ctx):
-    """Every SQL statement run, so a test can say a page left the database alone."""
-    ran = []
-
-    def note(_conn, _cursor, statement, *_rest):
-        ran.append(statement)
-    event.listen(db.engine, 'before_cursor_execute', note)
-    yield ran
-    event.remove(db.engine, 'before_cursor_execute', note)
 
 
 def test_crawling_topics_without_rounds_leaves_the_database_asleep(app, queries):

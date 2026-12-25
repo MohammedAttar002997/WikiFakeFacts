@@ -5,6 +5,7 @@ import sys
 import tempfile
 
 import pytest
+from sqlalchemy import event
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -81,6 +82,7 @@ def clean_db():
         with db.engine.begin() as conn:
             for table in reversed(db.metadata.sorted_tables):
                 conn.execute(table.delete())
+    app_module.forget_home_numbers()
     app_module.topic_views._rounds_cache.update(at=0.0, topics=None)  # Remembered between requests
 
 
@@ -93,6 +95,18 @@ def app():
 def app_ctx():
     with flask_app.app_context():
         yield
+
+
+@pytest.fixture
+def queries(app_ctx):
+    """Every SQL statement run, so a test can say a page left the database alone."""
+    ran = []
+
+    def note(_conn, _cursor, statement, *_rest):
+        ran.append(statement)
+    event.listen(db.engine, 'before_cursor_execute', note)
+    yield ran
+    event.remove(db.engine, 'before_cursor_execute', note)
 
 
 @pytest.fixture

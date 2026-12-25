@@ -1,8 +1,12 @@
 """The home page: today's topic and the top players, without an AI call, and the scroll reveal that can't hide content."""
 import re
 
+import pytest
+
+import app as app_module
 from app import daily_topic, today_utc
 from conftest import answers, play_quiz
+from models import User
 from test_daily import play_daily
 from translations import translate
 
@@ -59,3 +63,57 @@ def test_signed_in_players_go_straight_to_the_game_without_the_pin(login):
 def test_signed_out_visitors_get_the_name_and_pin_form(app):
     html = app.test_client().get('/').get_data(as_text=True)
     assert 'name="pin"' in html and 'Welcome back' not in html
+
+
+# ---------- Visitors see remembered numbers, so the database can sleep --------------------------------------------
+
+def home(client):
+    return client.get('/').get_data(as_text=True)
+
+
+def test_visits_to_the_home_page_leave_the_database_asleep(app, login, queries):
+    play_quiz(login('Sharp'), answers(3, 3))
+    home(app.test_client())  # The first visit works out the numbers
+    queries.clear()
+    assert all('Sharp' in home(app.test_client()) for _ in range(5))  # A new visitor each time
+    assert queries == []
+
+
+def test_visitors_see_new_numbers_after_a_while_and_players_at_once(app, login, app_ctx, monkeypatch):
+    visitor, player = app.test_client(), login('Sharp')
+    home(visitor)
+    play_quiz(player, answers(3, 3))
+    assert 'home-ranks' not in home(visitor)
+    monkeypatch.setitem(app_module._home_cache, 'at', app_module._home_cache['at'] - app_module.HOME_NUMBERS_SECONDS - 1)
+    assert 'home-ranks' in home(visitor)
+    play_quiz(login('Newer'), answers(3, 3))
+    assert 'Newer' in home(player) and 'Newer' in home(visitor)  # A player's live page refreshes it for visitors
+
+
+def test_a_new_day_starts_the_count_over(app, login, app_ctx, monkeypatch):
+    play_daily(login('Early'), 3)
+    assert '1 player today' in home(app.test_client())
+    monkeypatch.setattr(app_module, 'today_utc', lambda: '2099-01-01')
+    assert '1 player today' not in home(app.test_client())
+
+
+@pytest.mark.parametrize('change', ['delete', 'rename'])
+def test_players_who_leave_or_change_their_name_are_gone_at_once(app, app_ctx, change):
+    client = app.test_client()
+    client.post('/setup', data={'username': 'Oldname', 'pin': '1234'})
+    play_quiz(client, answers(3, 3))
+    assert 'Oldname' in home(app.test_client())
+    if change == 'delete':
+        client.post('/account/delete', data={'pin': '1234', 'confirm': '1'})
+        assert User.query.count() == 0
+    else:
+        client.post('/account/name', data={'new_name': 'Freshname', 'pin': '1234'})
+        assert 'Freshname' in home(app.test_client())
+    assert 'Oldname' not in home(app.test_client())
+
+
+def test_only_what_the_page_shows_is_remembered(app, login, app_ctx):
+    play_quiz(login('Sharp'), answers(3, 3))
+    home(app.test_client())
+    (row,) = app_module._home_cache['numbers'][1]
+    assert set(vars(row['user'])) == {'id', 'username', 'avatar_updated_at'}  # Never the PIN hash
