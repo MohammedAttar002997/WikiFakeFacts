@@ -81,6 +81,7 @@ def clean_db():
         with db.engine.begin() as conn:
             for table in reversed(db.metadata.sorted_tables):
                 conn.execute(table.delete())
+    app_module.topic_views._rounds_cache.update(at=0.0, topics=None)  # Remembered between requests
 
 
 @pytest.fixture

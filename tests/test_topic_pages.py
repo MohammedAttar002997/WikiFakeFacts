@@ -3,6 +3,7 @@ import json
 from datetime import timedelta
 
 import pytest
+from sqlalchemy import event
 
 import topic_pages as rules
 from app import db
@@ -87,6 +88,42 @@ def test_the_answer_is_checked_against_the_round_shown(app, app_ctx):
     assert guest.post(f'/topic/{SLUG}', data={'option': 'Made up'}).headers['Location'].endswith(SLUG)
 
 
+@pytest.fixture
+def queries(app_ctx):
+    """Every SQL statement run, so a test can say a page left the database alone."""
+    ran = []
+
+    def note(_conn, _cursor, statement, *_rest):
+        ran.append(statement)
+    event.listen(db.engine, 'before_cursor_execute', note)
+    yield ran
+    event.remove(db.engine, 'before_cursor_execute', note)
+
+
+def test_crawling_topics_without_rounds_leaves_the_database_asleep(app, queries):
+    """Neon bills the hours it's awake; crawlers reading these pages kept it awake around the clock."""
+    played()
+    without = [slug for slug in views.SLUGS if slug != SLUG][:20]
+    app.test_client().get(f'/topic/{without[0]}')  # The first page works out the list
+    queries.clear()
+    for slug in without:
+        assert app.test_client().get(f'/topic/{slug}').status_code == 200  # A new visitor each time
+    assert queries == []
+    assert 'It is painted green.' in app.test_client().get(f'/topic/{SLUG}').get_data(as_text=True)
+
+
+def test_a_new_round_shows_to_players_at_once_and_to_visitors_after_a_while(app, app_ctx, login, monkeypatch):
+    visitor, player = app.test_client(), login('Player')
+
+    def has_round(client):
+        return 'It is painted green.' in client.get(f'/topic/{SLUG}').get_data(as_text=True)
+    assert not has_round(visitor)
+    played()
+    assert has_round(player) and not has_round(visitor)
+    monkeypatch.setitem(views._rounds_cache, 'at', views._rounds_cache['at'] - views.ROUNDS_LIST_SECONDS - 1)
+    assert has_round(visitor)
+
+
 def test_without_a_round_the_page_asks_search_engines_not_to_list_it(app):
     html = app.test_client().get(f'/topic/{SLUG}').get_data(as_text=True)
     assert 'Nobody has played' in html and '<meta name="robots" content="noindex">' in html
@@ -106,6 +143,7 @@ def test_past_daily_challenges_are_samples_but_not_todays(app, app_ctx):
     db.session.add(DailyChallenge(date=(utcnow() - timedelta(days=2)).strftime('%Y-%m-%d'), language='English',
                                   topic=TOPIC, questions_json=json.dumps([ROUND]), explanations_json='["Why."]'))
     db.session.commit()
+    views._rounds_cache['topics'] = None  # Hours later: the list visitors' pages go by is worked out again
     assert 'It is painted green.' in app.test_client().get(f'/topic/{SLUG}').get_data(as_text=True)
 
 
@@ -143,11 +181,11 @@ def test_the_index_lists_categories_and_their_topics(app):
 
 
 def test_the_sitemap_lists_only_topics_with_rounds(app, app_ctx, monkeypatch):
-    monkeypatch.setitem(views._sitemap_cache, 'topics', None)
+    monkeypatch.setitem(views._rounds_cache, 'topics', None)
     xml = app.test_client().get('/sitemap.xml').get_data(as_text=True)
     assert '/topics</loc>' in xml and f'/topic/{SLUG}<' not in xml
     played()
-    monkeypatch.setitem(views._sitemap_cache, 'topics', None)
+    monkeypatch.setitem(views._rounds_cache, 'topics', None)
     response = app.test_client().get('/sitemap.xml')
     assert response.mimetype == 'application/xml' and f'/topic/{SLUG}</loc>' in response.get_data(as_text=True)
 

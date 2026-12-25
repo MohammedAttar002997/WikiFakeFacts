@@ -8,7 +8,7 @@ import time
 from flask import Response, abort, redirect, render_template, request, session, url_for
 
 import topic_pages as rules
-from app import app, db, hidden_fingerprints, review_round, today_utc
+from app import app, current_user, db, hidden_fingerprints, review_round, today_utc
 from badges import TOPIC_CATEGORY
 from default_text import ALL_TOPICS, TOPICS
 from models import DailyChallenge, QuizSession
@@ -18,7 +18,10 @@ SLUG_OF = {topic: slug for slug, topic in SLUGS.items()}
 CATEGORY_SLUGS = {rules.slugify(category): category for category in TOPICS}
 SAMPLE_GAMES = 30      # Newest finished games of a topic searched for a sample round
 RELATED = 8            # Other topics of the same category linked from a page
-SITEMAP_SECONDS = 3600  # The sitemap's list of topics with rounds is worked out at most once an hour per server
+# The list of topics with rounds is worked out at most this often per server. Few of the ~5,000 topics have one, and
+# crawlers read the pages all day, so visitors' pages ask this list first: without it every page wakes the database,
+# which is paid for by the hour it's awake (Neon). A topic's first round can take this long to show to visitors.
+ROUNDS_LIST_SECONDS = 6 * 3600
 HELD = 'topic_round'   # Session key: [slug, 'q' or 'd', row id, round index] of the round shown, so the answer is
                        # checked against the real one and the page itself never says which is the fake
 
@@ -96,7 +99,9 @@ def topic_page(slug):
                'correct': statements.get(picked) is False, 'timed_out': False}
         return render_template('topic.html', review=[row], source_url=source_url, has_round=True, **common)
 
-    sample = rules.pick(sample_rounds(topic), f'{slug}:{today_utc()}')
+    # A signed-in player's page needs the database anyway, so they see a new round at once
+    rounds = sample_rounds(topic) if current_user() or topic in topics_with_rounds() else []
+    sample = rules.pick(rounds, f'{slug}:{today_utc()}')
     if sample:
         (kind, row_id, index), statements, _, _ = sample
         session[HELD] = [slug, kind, row_id, index]
@@ -121,18 +126,18 @@ def topics_index(category_slug=None):
                            topics=sorted(TOPICS[category], key=str.casefold))
 
 
-_sitemap_cache = {'at': 0.0, 'topics': None}
+_rounds_cache = {'at': 0.0, 'topics': None}
 
 
 def topics_with_rounds():
-    """The built-in topics that have at least one sample round (cached for SITEMAP_SECONDS)."""
-    if _sitemap_cache['topics'] is None or time.monotonic() - _sitemap_cache['at'] > SITEMAP_SECONDS:
+    """The built-in topics that have at least one sample round (cached for ROUNDS_LIST_SECONDS)."""
+    if _rounds_cache['topics'] is None or time.monotonic() - _rounds_cache['at'] > ROUNDS_LIST_SECONDS:
         played = {t for (t,) in db.session.query(QuizSession.topic).filter(
             QuizSession.is_completed.is_(True), QuizSession.source_url.isnot(None),
             QuizSession.practice.is_(None), QuizSession.daily_challenge_id.is_(None)).distinct()}
         played |= {t for (t,) in db.session.query(DailyChallenge.topic).filter(DailyChallenge.date < today_utc()).distinct()}
-        _sitemap_cache.update(at=time.monotonic(), topics=sorted(played & ALL_TOPICS))
-    return _sitemap_cache['topics']
+        _rounds_cache.update(at=time.monotonic(), topics=sorted(played & ALL_TOPICS))
+    return _rounds_cache['topics']
 
 
 @app.route('/sitemap.xml')
