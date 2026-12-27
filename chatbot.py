@@ -9,11 +9,13 @@ from dotenv import load_dotenv
 from openai import OpenAI
 from pydantic import BaseModel, Field
 
+from ai_models import DEFAULT_MODEL, reasoning
+
 # override=True so a debug-server reload picks up a changed .env
 load_dotenv(override=True)
 
 OPEN_AI_KEY = os.getenv("OPENAI_API_KEY")
-CHAT_MODEL = os.getenv("OPENAI_CHAT_MODEL", "gpt-4o-mini")
+CHAT_MODEL = os.getenv("OPENAI_CHAT_MODEL", DEFAULT_MODEL)
 MAX_ACTIONS = 2
 
 
@@ -100,7 +102,8 @@ def get_chatbot_response(user_message, conversation_history=None, language="Engl
     messages.append({"role": "user", "content": user_message})
 
     # Structured output for a dependable shape. Errors are left to the caller, which tells the player in their language
-    response = client.beta.chat.completions.parse(model=CHAT_MODEL, messages=messages, response_format=ChatbotResponse)
+    response = client.beta.chat.completions.parse(model=CHAT_MODEL, **reasoning(CHAT_MODEL), messages=messages,
+                                                 response_format=ChatbotResponse)
     parsed = response.choices[0].message.parsed
     if parsed is None:
         raise ValueError('The assistant gave no usable reply')
