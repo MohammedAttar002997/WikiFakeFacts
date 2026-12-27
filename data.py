@@ -16,6 +16,7 @@ from pydantic import BaseModel
 from dotenv import load_dotenv
 
 import any_topic
+from ai_models import DEFAULT_MODEL, reasoning
 from models import db, KnowledgeChunk
 
 # override=True so a debug-server reload picks up a changed .env
@@ -27,8 +28,8 @@ wikipedia.set_user_agent("WikiFakeFact/1.0 (educational quiz game)")
 OPEN_AI_KEY = os.getenv("OPENAI_API_KEY")
 
 # Models can be changed in .env without touching the code
-QUIZ_MODEL = os.getenv("OPENAI_QUIZ_MODEL", "gpt-4o-mini")
-ANALYSIS_MODEL = os.getenv("OPENAI_ANALYSIS_MODEL", "gpt-5-mini")
+QUIZ_MODEL = os.getenv("OPENAI_QUIZ_MODEL", DEFAULT_MODEL)
+ANALYSIS_MODEL = os.getenv("OPENAI_ANALYSIS_MODEL", DEFAULT_MODEL)
 CHECK_MODEL = os.getenv("OPENAI_CHECK_MODEL", QUIZ_MODEL)
 EMBEDDING_MODEL = os.getenv("OPENAI_EMBEDDING_MODEL", "text-embedding-3-small")
 
@@ -151,7 +152,7 @@ def check_topic_audience(title):
     if not OPEN_AI_KEY:
         raise RuntimeError("OpenAI API key is required.")
     client = OpenAI(api_key=OPEN_AI_KEY)
-    response = client.beta.chat.completions.parse(model=CHECK_MODEL, response_format=TopicCheck, messages=[
+    response = client.beta.chat.completions.parse(model=CHECK_MODEL, **reasoning(CHECK_MODEL), response_format=TopicCheck, messages=[
         {"role": "system", "content": (
             "A trivia game for all ages makes a quiz of facts from a Wikipedia article a player chose. Rate who a quiz "
             "about the article's subject is suitable for, judging the subject itself (most facts will come from the "
@@ -290,7 +291,7 @@ def check_rounds(content, rounds):
         for i, (statements, _, _) in enumerate(rounds))
     try:
         client = OpenAI(api_key=OPEN_AI_KEY)
-        response = client.beta.chat.completions.parse(model=CHECK_MODEL, response_format=QuizCheck, messages=[
+        response = client.beta.chat.completions.parse(model=CHECK_MODEL, **reasoning(CHECK_MODEL), response_format=QuizCheck, messages=[
             {"role": "system", "content": (
                 "You check quiz statements against a source text, using only that text. For each statement answer "
                 "'supported' if the text says it (a paraphrase or translation counts), 'contradicted' if the text says "
@@ -346,7 +347,7 @@ def check_player_fake(fake, real_facts, topic, content, language="English"):
         raise RuntimeError("OpenAI API key is required.")
     passages = relevant_passages(content, [({fake: False, **{f: True for f in real_facts}}, None, None)]) if content else ''
     client = OpenAI(api_key=OPEN_AI_KEY)
-    response = client.beta.chat.completions.parse(model=CHECK_MODEL, response_format=FakeCheck, messages=[
+    response = client.beta.chat.completions.parse(model=CHECK_MODEL, **reasoning(CHECK_MODEL), response_format=FakeCheck, messages=[
         {"role": "system", "content": (
             "Players of a quiz game write a FAKE fact to hide among three true facts about a topic; other players try "
             "to spot it. A submitted fake is supposed to be false: that is the point. Check it, using the source text "
@@ -379,7 +380,7 @@ def explain_mistake(topic, facts, picked, fake, explanation, quote, language="En
     if not OPEN_AI_KEY:
         raise RuntimeError("OpenAI API key is required.")
     client = OpenAI(api_key=OPEN_AI_KEY)
-    response = client.chat.completions.create(model=CHECK_MODEL, messages=[
+    response = client.chat.completions.create(model=CHECK_MODEL, **reasoning(CHECK_MODEL), messages=[
         {"role": "system", "content": (
             "You are Finn, the friendly detective fox of a trivia game where players spot the one fake fact among "
             "four statements from a Wikipedia article. The player picked a TRUE statement as the fake and missed the "
@@ -434,6 +435,7 @@ def get_ai_response(questions_count, article_title, difficulty="Medium", languag
         {"role": "user", "content": (
             f"Analyze the following content: {article_content}\n\n"
             f"Task: Generate exactly {sets_requested} quiz sets for a {difficulty} level in {language}. Each set must have 3 real facts and 1 fake fact.\n"
+            f"The 3 real facts of a set must be about other details than its fake fact: never state, repeat or hint at the true version of what the fake changes (no 'has eight arms' next to a fake 'has six arms'), because two statements that clash give the fake away.\n"
             f"For each set, set 'explanation' to one short sentence in {language} saying why the fake fact is false and what is actually true.\n"
             f"Base each set's single fake fact on one specific sentence of the content with one detail changed (the 3 real facts stay true), and set 'source_quote' to that original sentence, copied exactly as it is written in the content: same words, same language, not translated or shortened. Leave 'source_quote' empty only if the content has no text to quote.\n"
             f"Also set 'topic' to a short English name (1-4 words, Title Case) for the main subject of the content, e.g. 'Photosynthesis' or 'French Revolution'.\n"
@@ -447,7 +449,8 @@ def get_ai_response(questions_count, article_title, difficulty="Medium", languag
     scored, quiz_data_obj = [], None
     for attempt in range(QUIZ_ATTEMPTS):
         # Using Structured Outputs with beta.chat.completions.parse
-        response = client.beta.chat.completions.parse(model=QUIZ_MODEL, messages=messages, response_format=QuizData)
+        response = client.beta.chat.completions.parse(model=QUIZ_MODEL, **reasoning(QUIZ_MODEL), messages=messages,
+                                                     response_format=QuizData)
         parsed = response.choices[0].message.parsed
         quiz_data_obj = parsed or quiz_data_obj
         rounds = playable_rounds(parsed.quiz_sets if parsed else [])
@@ -487,7 +490,7 @@ def get_ai_analysis(user_history_json, language="English"):
     client = OpenAI(api_key=OPEN_AI_KEY)
 
     response = client.beta.chat.completions.parse(
-        model=ANALYSIS_MODEL,
+        model=ANALYSIS_MODEL, **reasoning(ANALYSIS_MODEL),
         messages=[
             {"role": "system", "content": (
                 "You are a friendly coach in a trivia game where players spot the one fake fact among four. "

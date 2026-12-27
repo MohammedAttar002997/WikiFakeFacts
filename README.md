@@ -75,9 +75,9 @@ FLASK_DEBUG=1                       # development only: auto-reload and in-brows
 # Optional: who can make custom quizzes: soon (default, "coming soon" page), plus (Plus players) or open (everyone)
 # CUSTOM_QUIZ="open"
 # Optional: which OpenAI models to use (these are the defaults)
-# OPENAI_QUIZ_MODEL="gpt-4o-mini"
-# OPENAI_ANALYSIS_MODEL="gpt-5-mini"
-# OPENAI_CHAT_MODEL="gpt-4o-mini"
+# OPENAI_QUIZ_MODEL="gpt-6-luna"
+# OPENAI_ANALYSIS_MODEL="gpt-6-luna"
+# OPENAI_CHAT_MODEL="gpt-6-luna"
 # OPENAI_EMBEDDING_MODEL="text-embedding-3-small"
 ```
 
