@@ -153,6 +153,24 @@
             {% endif %}
         </div>
 
+        {# The daily cases (views/case.py); what they say is folded away, since the owner plays too #}
+        <div class="wf-card wf-card-pad mb-4" id="cases">
+            <div class="section-label"><i class="bi bi-search text-brand fs-4"></i>Daily cases</div>
+            {% for c in cases %}
+            <details class="mb-2">
+                <summary><strong>{{ c.row.date }}</strong> · {{ c.row.topic }} · {{ c.finished }} finished{% if c.finished %}, {{ (100 * c.caught / c.finished)|round|int }}% caught the liar{% endif %} · {{ c.languages }} languages</summary>
+                <ul class="small my-2">
+                    {% for s in c.case.statements %}<li>{{ s.claim }}{% if loop.index0 == c.case.liar %} <strong>(the lie)</strong> Truth: {{ s.truth }} Clue: {{ s.slip }}{% endif %}</li>{% endfor %}
+                </ul>
+                <form method="POST" action="{{ url_for('admin_remove_case', case_id=c.row.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-sm btn-outline-danger" onclick="return confirm('Remove this case and everyone\'s result for it?')">Remove</button>
+                </form>
+            </details>
+            {% else %}<p class="text-muted mb-0">No cases yet. The timer writes them every 6 hours.</p>{% endfor %}
+            <p class="small text-muted mt-3 mb-0">A removed case for today or later is written again by the next timer.</p>
+        </div>
+
         {# Plus (plans.py): switched on by hand until payments exist #}
         <div class="wf-card wf-card-pad mb-4">
             <div class="section-label"><i class="bi bi-gem text-brand fs-4"></i>Plus</div>

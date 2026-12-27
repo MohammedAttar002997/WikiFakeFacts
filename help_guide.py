@@ -6,6 +6,7 @@ added, changed or removed, change its entry here too.
 """
 from collections import namedtuple
 
+import daily_case
 import leagues
 from default_text import DIFFICULTY_OPTIONS, GAME_LENGTH_OPTIONS, TOPICS
 
@@ -41,6 +42,10 @@ def features(timed_seconds, event_best_of, max_file_mb, custom_quiz='open'):
         Feature('Daily challenge', 'One quiz, the same for everyone, once a day, one attempt. A new one starts at '
                 'midnight UTC. There is a daily ranking, and daily reminders (notifications) can be switched on '
                 'there.', '/daily'),
+        Feature('Daily case', f'Three suspects each state a fact about the day\'s topic, and one of them lies. You have '
+                f'{daily_case.QUESTIONS} questions in total for the suspects (typed in your own words), then you accuse '
+                'one, once. The liar\'s answers hold a clue that can\'t fit their statement. New at midnight UTC; it '
+                'earns no league points.', '/case'),
         Feature('Weekly event', f'A new theme every Monday. Your {event_best_of} best event quizzes of the week '
                 'count for the event leaderboard.', '/event'),
         Feature('Weekly league', f'Finishing any quiz puts you in this week\'s league: groups of up to '

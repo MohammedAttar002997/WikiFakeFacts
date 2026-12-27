@@ -1,0 +1,283 @@
+"""The daily case (/case): question three suspects, then accuse the liar (rules in daily_case.py, the AI in case_ai.py).
+/cron/daily-case writes the cases ahead of time. Routes register on the app when app.py imports this.
+
+Who lies never leaves the server before the player has accused someone.
+"""
+import json
+import random
+import time
+from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
+
+from flask import abort, flash, jsonify, redirect, render_template, request, url_for
+from sqlalchemy import func, or_
+from sqlalchemy.exc import IntegrityError
+
+import app as core
+import daily_case as rules
+from app import app, client_ip, current_user, daily_topic, db, describe_error, over_limit, save_error, today_utc
+from case_ai import SUSPECTS, case_text
+from data import load_knowledge_base
+from default_text import LANGUAGE_OPTIONS, MENU
+from models import CasePlay, DailyCase
+from translations import UI_LANGUAGES, current_language, translate as _
+from views.timers import record_cron_run, require_cron_secret
+
+VISITOR_MEMORY = {'hit': 6 * 3600, 'miss': 600}  # Seconds a visitor's page may use the case from memory
+_visitor_case = {}  # {'date', 'until', 'found'}: crawlers read this page, and the database must be able to sleep
+
+
+# ---------- Playing ------------------------------------------------------------------------------------------------
+
+def texts_of(row, lang):
+    texts = json.loads(row.texts_json)
+    return texts.get(lang) or texts['en']
+
+
+def lineup(texts):
+    return [{'name': s['name'], 'icon': s['icon'], 'claim': claim} for s, claim in zip(SUSPECTS, texts['claims'])]
+
+
+def case_for_visitors(date, now=time.monotonic):
+    """Today's texts by language, or None, asking the database once in a while only."""
+    if _visitor_case.get('date') != date or now() > _visitor_case['until']:
+        row = DailyCase.query.filter_by(date=date).first()
+        found = json.loads(row.texts_json) if row else None
+        _visitor_case.update(date=date, found=found, until=now() + VISITOR_MEMORY['hit' if found else 'miss'])
+    return _visitor_case['found']
+
+
+def result_of(row, play, texts):
+    """What's shown once the player has accused someone."""
+    case = json.loads(row.case_json)
+    finished = db.session.query(func.count(CasePlay.id), func.count(CasePlay.id).filter(CasePlay.correct.is_(True))).filter(
+        CasePlay.case_id == row.id, CasePlay.accused.isnot(None)).one()
+    dates = {d for (d,) in db.session.query(DailyCase.date).join(CasePlay, CasePlay.case_id == DailyCase.id)
+             .filter(CasePlay.user_id == play.user_id, CasePlay.correct.is_(True))}
+    return {'correct': play.correct, 'liar': case['liar'], 'truth': texts['truth'], 'slip': texts['slip'],
+            'quote': case['statements'][case['liar']]['quote'], 'source_url': case['source_url'],
+            'players': finished[0], 'caught': round(100 * finished[1] / finished[0]), 'streak': rules.streak(dates, row.date)}
+
+
+@app.route('/case')
+def daily_case():
+    date, user, lang = today_utc(), current_user(), current_language()
+    if not user:
+        found = case_for_visitors(date)
+        texts = found and (found.get(lang) or found['en'])
+        return render_template('case.html', texts=texts, suspects=texts and lineup(texts), questions=rules.QUESTIONS)
+    row = DailyCase.query.filter_by(date=date).first()
+    if not row:
+        return render_template('case.html', texts=None)
+    texts = texts_of(row, lang)
+    play = CasePlay.query.filter_by(case_id=row.id, user_id=user.id).first()
+    talk = json.loads(play.talk_json) if play else []
+    return render_template('case.html', texts=texts, case_id=row.id, suspects=lineup(texts), talk=talk,
+                           left=rules.QUESTIONS - (play.asked if play else 0), questions=rules.QUESTIONS,
+                           max_question=rules.MAX_QUESTION, accused=play.accused if play else None,
+                           result=result_of(row, play, texts) if play and play.accused is not None else None)
+
+
+def reply(status, **data):
+    """JSON for case.js; without JavaScript, back to the page with the message."""
+    if request.headers.get('X-Requested-With') == 'fetch':
+        return jsonify(**data), status
+    if data.get('error'):
+        flash(data['error'], 'warning')
+    return redirect(url_for('daily_case'))
+
+
+def open_play(user):
+    """(case, this player's play) for the form that was sent. A case can be finished until a day after its date, so
+    midnight doesn't interrupt anyone; a case of the days to come doesn't exist yet as far as players can tell."""
+    row = db.session.get(DailyCase, request.form.get('case', type=int) or 0)
+    today = today_utc()
+    if not row or row.date not in (today, rules.shift(today, -1)):
+        return None, None
+    play = CasePlay.query.filter_by(case_id=row.id, user_id=user.id).first()
+    if not play and row.date == today:
+        db.session.add(CasePlay(case_id=row.id, user_id=user.id, created_at=core.utcnow()))
+        try:
+            db.session.commit()
+        except IntegrityError:
+            db.session.rollback()  # Two requests at once: the other one made it
+        play = CasePlay.query.filter_by(case_id=row.id, user_id=user.id).one()
+    return (row, play) if play else (None, None)
+
+
+def suspect_sent():
+    suspect = request.form.get('suspect', type=int)
+    return suspect if suspect in range(len(SUSPECTS)) else None
+
+
+@app.route('/case/ask', methods=['POST'])
+def case_ask():
+    user = current_user()
+    if not user:
+        return reply(401, error=_('Sign in to play'))
+    suspect, question = suspect_sent(), rules.clean_question(request.form.get('question'))
+    if suspect is None or not question:
+        return reply(400, error=_('Pick a suspect and type a question.'))
+    if over_limit('case', client_ip()):
+        return reply(429, error=_("You're going a bit fast. Please wait a few minutes and try again."))
+    row, play = open_play(user)
+    if not row:
+        return reply(404, error=_('This case is closed. Reload the page for the new one.'))
+    # One question at a time: whoever sets busy_until may ask, so a double click can't use up two questions
+    mine, busy_until = CasePlay.query.filter_by(id=play.id, accused=None), core.utcnow() + timedelta(seconds=rules.ASK_SECONDS)
+    reserved = mine.filter(CasePlay.asked < rules.QUESTIONS, or_(CasePlay.busy_until.is_(None),
+                                                                CasePlay.busy_until < core.utcnow())).update(
+        {CasePlay.busy_until: busy_until}, synchronize_session=False)
+    db.session.commit()
+    if not reserved:
+        return reply(409, error=_('You have no questions left, or the last one is still being answered.'))
+    db.session.refresh(play)
+    talk, asked, play_id, lang = json.loads(play.talk_json), play.asked, play.id, current_language()
+    case, claim = json.loads(row.case_json), texts_of(row, lang)['claims'][suspect]
+    db.session.commit()  # Gives the connection back while the AI thinks
+    mine = CasePlay.query.filter_by(id=play_id, accused=None, busy_until=busy_until)
+    try:
+        answer = core.answer_suspect(case, suspect, claim, LANGUAGE_OPTIONS.get(lang, 'English'),
+                                     rules.with_suspect(talk, suspect), question)
+    except Exception as error:
+        mine.update({CasePlay.busy_until: None}, synchronize_session=False)  # A failed answer costs no question
+        db.session.commit()
+        save_error(error)
+        return reply(502, error=_('The suspect stays silent. Try again; it cost you no question.'))
+    saved = mine.update({CasePlay.busy_until: None, CasePlay.asked: asked + 1,
+                         CasePlay.talk_json: json.dumps([*talk, [suspect, question, answer]])}, synchronize_session=False)
+    db.session.commit()
+    if not saved:
+        return reply(409, error=_('This case is closed. Reload the page for the new one.'))  # Accused in another tab
+    return reply(200, answer=answer, left=rules.QUESTIONS - asked - 1)
+
+
+@app.route('/case/accuse', methods=['POST'])
+def case_accuse():
+    user, suspect = current_user(), suspect_sent()
+    if not user:
+        return redirect(url_for('index'))
+    row, play = open_play(user) if suspect is not None else (None, None)
+    if not row:
+        flash(_('This case is closed. Reload the page for the new one.'), 'warning')
+        return redirect(url_for('daily_case'))
+    # Only the first accusation counts, also from two tabs at once
+    CasePlay.query.filter_by(id=play.id, accused=None).update(
+        {CasePlay.accused: suspect, CasePlay.correct: suspect == json.loads(row.case_json)['liar'],
+         CasePlay.finished_at: core.utcnow()}, synchronize_session=False)
+    db.session.commit()
+    if row.date != today_utc():  # The page shows today's case by now, so say how yesterday's ended
+        db.session.refresh(play)
+        flash(_('You caught the liar in yesterday’s case!') if play.correct else
+              _('The liar in yesterday’s case got away.'), 'success' if play.correct else 'warning')
+    return redirect(url_for('daily_case', _anchor='verdict'))
+
+
+def forget_player(user):
+    CasePlay.query.filter_by(user_id=user.id).delete()
+
+
+# ---------- Writing the cases ahead --------------------------------------------------------------------------------
+
+def make_cases(clock=time.monotonic):
+    """Write the missing cases of today and the next days, then add missing translations. Returns a summary."""
+    started, today = clock(), today_utc()
+    made, tries, refused, failed = [], 0, [], None
+    old = db.session.query(DailyCase.id).filter(DailyCase.date < rules.shift(today, -rules.KEEP_TALK_DAYS))
+    CasePlay.query.filter(CasePlay.case_id.in_(old.scalar_subquery()), CasePlay.talk_json != '[]').update(
+        {CasePlay.talk_json: '[]'}, synchronize_session=False)
+    db.session.commit()
+    articles = load_knowledge_base()
+    known = [t for topics in MENU.values() for t in topics if t in articles]
+    wanted = rules.dates_wanted(today)
+    used = {row.topic for row in DailyCase.query.filter(DailyCase.date >= rules.shift(today, -rules.NO_REPEAT_DAYS))}
+    have = {d for (d,) in db.session.query(DailyCase.date).filter(DailyCase.date.in_(wanted))}
+    db.session.commit()
+    try:
+        missing = [d for d in wanted if d not in have]
+        while missing and tries < rules.MAX_TRIES and clock() - started < rules.RUN_SECONDS:
+            # Several topics at once: a try takes half a minute, and about half of them pass every check
+            topics = []
+            for _try in range(min(rules.TRIES_AT_ONCE, len(missing) + 1, rules.MAX_TRIES - tries)):
+                topics.append(random.choice(rules.topics_to_try(known, used, [daily_topic(d) for d in wanted])))
+                used.add(topics[-1])
+            tries += len(topics)
+            with ThreadPoolExecutor(len(topics)) as pool:
+                jobs = [pool.submit(core.write_case, topic, articles[topic]) for topic in topics]
+            for topic, job in zip(topics, jobs):
+                if job.exception():
+                    failed = job.exception()
+                    continue
+                case, problems = job.result()
+                refused += problems
+                if problems or not missing:
+                    continue
+                date = missing.pop(0)
+                db.session.add(DailyCase(date=date, topic=topic, case_json=json.dumps(case), created_at=core.utcnow(),
+                                         texts_json=json.dumps({'en': case_text(case)})))
+                try:
+                    db.session.commit()
+                    made.append(date)
+                except IntegrityError:
+                    db.session.rollback()  # Another run wrote this date's case meanwhile
+            if failed:
+                break  # After keeping the good ones: more calls may fail the same way
+        translate_cases(wanted)
+        if failed:
+            raise failed
+    except Exception as error:
+        db.session.rollback()
+        save_error(error)  # Shown on /admin; the next run tries again
+        return {'made': made, 'tries': tries, 'error': describe_error(error)}
+    return {'made': made, 'tries': tries, 'refused': refused}
+
+
+def translate_cases(dates):
+    """Fill in the languages the cases of these dates lack, all languages of a case at once."""
+    for row in DailyCase.query.filter(DailyCase.date.in_(dates)).all():
+        row_id, case, texts = row.id, json.loads(row.case_json), json.loads(row.texts_json)
+        db.session.commit()
+        missing = [lang for lang in UI_LANGUAGES if lang not in texts]
+        if not missing:
+            continue
+        with ThreadPoolExecutor(len(missing)) as pool:
+            jobs = {lang: pool.submit(core.translate_case, case, LANGUAGE_OPTIONS[lang]) for lang in missing}
+        done = {lang: job.result() for lang, job in jobs.items() if not job.exception()}
+        DailyCase.query.filter_by(id=row_id).update({DailyCase.texts_json: json.dumps({**texts, **done})})
+        db.session.commit()
+        failed = [job.exception() for job in jobs.values() if job.exception()]
+        if failed:
+            raise failed[0]
+
+
+@app.route('/cron/daily-case')
+def cron_daily_case():
+    """Called by Vercel's cron every 6 hours (vercel.json); does nothing when the coming days have their case."""
+    require_cron_secret()
+    return jsonify(record_cron_run('daily-case', make_cases()))
+
+
+# ---------- The owner's view ---------------------------------------------------------------------------------------
+
+def recent_cases(limit=10):
+    """The newest cases with how players did, for /admin."""
+    rows = (db.session.query(DailyCase, func.count(CasePlay.accused), func.count(CasePlay.id).filter(CasePlay.correct.is_(True)))
+            .outerjoin(CasePlay, CasePlay.case_id == DailyCase.id).group_by(DailyCase.id)
+            .order_by(DailyCase.date.desc()).limit(limit))
+    return [{'row': row, 'case': json.loads(row.case_json), 'languages': len(json.loads(row.texts_json)),
+             'finished': finished, 'caught': caught} for row, finished, caught in rows]
+
+
+@app.route('/admin/case/<int:case_id>/remove', methods=['POST'])
+def admin_remove_case(case_id):
+    """Take a bad case away, with everyone's go at it. The next timer writes another for that date."""
+    from views.admin import is_admin
+    row = db.session.get(DailyCase, case_id)
+    if not is_admin(current_user()) or not row:
+        abort(404)
+    CasePlay.query.filter_by(case_id=case_id).delete()
+    db.session.delete(row)
+    db.session.commit()
+    _visitor_case.clear()
+    flash('The case is removed.', 'success')
+    return redirect(url_for('admin', _anchor='cases'))

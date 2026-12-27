@@ -11,8 +11,10 @@
 """
 from datetime import timedelta
 
-# How long after its last call a timer counts as stopped: the refill runs every 30 minutes, the reminder once a day
-TIMER_LIMITS = {'refill': timedelta(hours=2), 'daily-reminder': timedelta(hours=26)}
+# How long after its last call a timer counts as stopped: the refill runs every 30 minutes, the reminder once a day,
+# the case writer every 6 hours
+TIMER_LIMITS = {'refill': timedelta(hours=2), 'daily-reminder': timedelta(hours=26),
+                'daily-case': timedelta(hours=13)}
 
 
 def schema_state(database_revision, code_head, code_revisions):

@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% from "_macros.html" import finn, reveal_words %}
+
+{% block title %}{{ _('Daily case') }} · WikiFakeFact{% endblock %}
+
+{% block content %}
+{# Three suspects, one liar (views/case.py). The forms work without JavaScript; case.js answers without a reload #}
+<div class="challenge-screen case-screen">
+    {% include "_challenge_switch.html" %}
+    <div class="page-head">
+        {{ finn(('happy' if result.correct else 'sad') if result else 'search', 'feedback-finn') }}
+        <h1 class="reveal-words">{{ reveal_words(_('Daily case')) }}</h1>
+        <p>{{ _('Three suspects, one liar. Question them, find the answer that can’t be true, then accuse. A new case starts at midnight UTC.') }}</p>
+    </div>
+
+    {% if not texts %}
+    <div class="wf-card wf-card-pad text-center">
+        <p class="mb-3">{{ _('Finn is still writing today’s case. Please come back a little later.') }}</p>
+        <a class="btn btn-primary" href="{{ url_for('daily') }}">{{ _("Play today's challenge") }}</a>
+    </div>
+    {% else %}
+    <div class="case-brief">
+        <span class="kicker">{{ _("Today's topic") }}</span>
+        <h2 class="case-topic">{{ texts.topic }}</h2>
+        <p class="mb-0">{{ texts.intro }}</p>
+    </div>
+
+    {% if result %}
+    <section class="wf-card wf-card-pad case-verdict" id="verdict">
+        <span class="case-stamp {{ 'is-good' if result.correct else 'is-bad' }}">{{ _('Caught') if result.correct else _('Got away') }}</span>
+        <h2 class="h4 fw-bold">{{ (_('You caught {name}!') if result.correct else _('It was {name}.')).format(name=suspects[result.liar].name) }}</h2>
+        <p class="mb-2"><b>{{ _('The truth:') }}</b> {{ result.truth }}</p>
+        <p class="mb-2"><b>{{ _('The clue:') }}</b> {{ result.slip }}</p>
+        <blockquote class="case-quote" dir="ltr" lang="en">“{{ result.quote }}”
+            <a href="{{ result.source_url }}" target="_blank" rel="noopener">Wikipedia</a></blockquote>
+        <div class="case-stats">
+            <div class="stat-tile"><div class="value">{{ result.caught }}%</div><div class="label">{{ _('of players caught the liar') }}</div></div>
+            <div class="stat-tile"><div class="value"><span dir="ltr">{{ questions - left }} / {{ questions }}</span></div><div class="label">{{ _('questions used') }}</div></div>
+            <div class="stat-tile"><div class="value">{{ result.streak }}</div><div class="label">{{ _('liars caught in a row') }}</div></div>
+        </div>
+        <button type="button" class="btn btn-primary" id="caseShare" data-url="{{ url_for('daily_case', _external=True) }}" data-copied="{{ _('Copied!') }}"
+                data-text="🕵️ {{ (_('I caught the liar in today’s case about {topic}. Can you?') if result.correct else _('The liar in today’s case about {topic} fooled me. Can you catch them?')).format(topic=texts.topic) }}">
+            <i class="bi bi-share me-1"></i><span>{{ _('Share') }}</span></button>
+        <p class="small text-muted mt-3 mb-0">{{ _('Come back tomorrow for a new case.') }}</p>
+    </section>
+    {% endif %}
+
+    <form id="caseForm" action="{{ url_for('case_ask') if me else '' }}" method="POST" data-no-loading
+          {%- if me %} data-left="{{ left }}" data-thinking="{{ _('{name} is thinking…') }}" data-accuse="{{ _('Accuse {name}? You can only accuse once.') }}"
+          data-one="{{ _('1 question left') }}" data-many="{{ _('{n} questions left') }}" data-none="{{ _('No questions left. Who is lying?') }}"
+          data-error="{{ _('Something went wrong. Please try again.') }}"{% endif %}>
+        {% if me %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="case" value="{{ case_id }}">{% endif %}
+        {% set open = me and not result %}
+        <div class="case-lineup">
+            {% for s in suspects %}
+            {% set n = loop.index0 %}
+            <section class="wf-card case-suspect{% if result and n == result.liar %} is-liar{% endif %}" data-suspect="{{ n }}" data-name="{{ s.name }}">
+                <div class="case-who"><span class="case-face case-face-{{ loop.index }}" aria-hidden="true">{{ s.icon }}</span>
+                    <div><h3 class="h6 fw-bold mb-0" dir="ltr">{{ s.name }}</h3>
+                    {% if result %}<span class="small fw-bold {{ 'text-danger' if n == result.liar else 'text-success' }}">{{ _('Lied') if n == result.liar else _('Told the truth') }}</span>
+                    {% if n == accused %}<span class="small text-muted">· {{ _('you accused') }}</span>{% endif %}{% endif %}</div></div>
+                <p class="case-claim">{{ s.claim }}</p>
+                {% if open %}
+                <div class="case-buttons">
+                    {% if left %}<input class="btn-check" type="radio" name="suspect" id="ask{{ n }}" value="{{ n }}"{% if loop.first %} checked{% endif %}>
+                    <label class="btn btn-outline-primary" for="ask{{ n }}"><i class="bi bi-chat-dots-fill me-1"></i>{{ _('Question') }}</label>{% endif %}
+                    <button class="btn btn-outline-danger" data-accuse-button form="accuse{{ n }}"><i class="bi bi-hand-index-thumb-fill me-1"></i>{{ _('Accuse') }}</button>
+                </div>
+                {% endif %}
+                <div class="case-talk" aria-live="polite">
+                    {% for who, question, answer in talk or [] if who == n %}
+                    <div class="case-q" dir="auto">{{ question }}</div><div class="case-a" dir="auto">{{ answer }}</div>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endfor %}
+        </div>
+        {% if open %}
+        <div class="wf-card case-ask" id="caseAsk"{% if not left %} hidden{% endif %}>
+            <label class="form-label fw-bold small mb-1" for="question">{{ _('Your question') }}</label>
+            <div class="d-flex gap-2">
+                <input class="form-control" id="question" name="question" maxlength="{{ max_question }}" autocomplete="off" required dir="auto">
+                <button class="btn btn-primary flex-shrink-0" id="askButton">{{ _('Ask') }}</button>
+            </div>
+            <div class="case-ideas">
+                {% for idea in [_('How do you know that?'), _('Who else was involved?'), _('What happened next?')] %}
+                <button type="button" class="case-idea" data-idea>{{ idea }}</button>
+                {% endfor %}
+            </div>
+        </div>
+        <p class="case-status" id="caseStatus" role="status">{% if not left %}{{ _('No questions left. Who is lying?') }}{% elif left == 1 %}{{ _('1 question left') }}{% else %}{{ _('{n} questions left').format(n=left) }}{% endif %}</p>
+        {% endif %}
+    </form>
+    {% if open %}
+    {% for s in suspects %}
+    <form id="accuse{{ loop.index0 }}" action="{{ url_for('case_accuse') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="case" value="{{ case_id }}">
+        <input type="hidden" name="suspect" value="{{ loop.index0 }}">
+    </form>
+    {% endfor %}
+    <p class="small text-muted text-center">{{ _('The suspects’ answers are written by AI. Please don’t type private details.') }}</p>
+    {% elif not me %}
+    <div class="text-center">
+        <a href="/" class="btn btn-primary btn-lg"><i class="bi bi-person-fill me-1"></i>{{ _('Sign in to question them') }}</a>
+    </div>
+    {% endif %}
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/case.js') }}"></script>{% endblock %}

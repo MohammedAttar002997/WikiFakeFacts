@@ -81,6 +81,8 @@ def test_timers_are_recorded_and_late_ones_flagged(admins, login, app, monkeypat
     monkeypatch.setitem(app.config, 'CRON_SECRET', 'secret')
     assert 'refill timer seems to have stopped' in login('Boss').get('/admin').get_data(as_text=True)
     app.test_client().get('/cron/refill', headers={'Authorization': 'Bearer secret'})
+    monkeypatch.setattr(app_module, 'write_case', lambda topic, article: (None, ['refused']))
+    app.test_client().get('/cron/daily-case', headers={'Authorization': 'Bearer secret'})
     assert db.session.get(CronRun, 'refill').last_result.startswith('{')
     assert 'timer seems to have stopped' not in login('Boss').get('/admin').get_data(as_text=True)
     db.session.get(CronRun, 'refill').last_run = app_module.utcnow() - timedelta(hours=5)
