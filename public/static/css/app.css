@@ -1083,6 +1083,8 @@ h1, h2, h3, h4, .fw-black { font-weight: 700; letter-spacing: -0.01em; }
 .seg-pills { display: flex; flex-wrap: wrap; justify-content: center; width: fit-content; max-width: 100%; margin-inline: auto;
     border-radius: 1.5rem; background: var(--wf-surface); }
 @media (min-width: 577px) { .seg-pills { flex-wrap: nowrap; border-radius: 999px; } }
+/* Five tabs or long translations: more than one row rather than cut off */
+.seg-many { flex-wrap: wrap; border-radius: 1.6rem; }
 .seg-pills .nav-link { display: inline-flex; align-items: center; min-height: 44px; border-radius: 999px; font-weight: 600;
     white-space: nowrap; padding: .45rem 1rem; }
 .seg-pills .nav-link.active { background: var(--wf-brand); color: #fff; box-shadow: none; }
@@ -1530,7 +1532,7 @@ mark.diff-fake { background: rgba(239, 68, 68, .16); text-decoration-color: #ef4
 /* The daily challenge and the weekly event side by side, then each step of the setup as its own card */
 .setup-screen { max-width: 58rem; margin: 0 auto; }
 .setup-banners { display: grid; gap: 1rem; margin-bottom: 2rem; }
-@media (min-width: 768px) { .setup-banners { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); } }
+@media (min-width: 768px) { .setup-banners { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* min-width: 0 lets the long one-line descriptions shorten with … instead of widening the page */
 .setup-banners .daily-banner { min-width: 0; border-radius: 1.25rem; }
 .setup-step {
@@ -2183,3 +2185,39 @@ details.wf-card > summary { cursor: pointer; list-style-position: inside; }
 .plan-quotas li { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .45rem 0; }
 .plan-quotas strong { white-space: nowrap; }
 .plan-quotas li + li { border-top: 1px solid var(--wf-border); }
+
+/* ---------- Daily case (case.html, case.js) ------------------------------------ */
+.case-screen { max-width: 1040px; }
+.case-brief { text-align: center; max-width: 44rem; margin: 0 auto 1.5rem; }
+.case-topic { font-weight: 800; margin: .15rem 0 .35rem; }
+.case-lineup { display: grid; gap: 1rem; margin-bottom: 1rem; }
+@media (min-width: 900px) { .case-lineup { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.case-suspect { display: flex; flex-direction: column; gap: .75rem; padding: 1.1rem; border: 2px solid var(--wf-border); }
+.case-suspect.is-picked { border-color: var(--wf-brand); }
+.case-suspect.is-liar { border-color: #e11d48; }
+.case-who { display: flex; align-items: center; gap: .75rem; }
+.case-face { display: grid; place-items: center; flex: none; width: 3.2rem; height: 3.2rem; border-radius: 50%; font-size: 1.7rem; background: var(--wf-brand-soft); }
+.case-face-2 { background: rgba(59, 130, 246, .18); }
+.case-face-3 { background: rgba(219, 39, 119, .16); }
+.case-claim { margin: 0; padding: .7rem .85rem; border-radius: .8rem; font-weight: 600; background: rgba(245, 158, 11, .16); }
+.case-talk { flex: 1; display: flex; flex-direction: column; gap: .5rem; }
+.case-q, .case-a { padding: .5rem .8rem; border-radius: .9rem; overflow-wrap: anywhere; font-size: .95rem; }
+.case-q { align-self: flex-end; margin-inline-start: 1.5rem; color: #fff; background: #6d28d9; }
+.case-a { align-self: flex-start; margin-inline-end: 1rem; background: var(--wf-brand-soft); }
+.case-a.is-waiting { animation: case-wait 1s ease-in-out infinite alternate; }
+@keyframes case-wait { to { opacity: .4; } }
+.case-buttons { display: flex; flex-wrap: wrap; gap: .5rem; }
+.case-buttons .btn { flex: 1 1 7.5rem; padding-inline: .5rem; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.case-ask { position: sticky; bottom: .75rem; z-index: 5; padding: .85rem 1rem; box-shadow: var(--wf-shadow-lg); }
+.case-ask[hidden] { display: none; }
+.case-ideas { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .6rem; }
+.case-idea { padding: .25rem .75rem; border: 1px solid var(--wf-border); border-radius: 999px; font-size: .85rem; color: var(--wf-text); background: var(--wf-surface-2); }
+.case-idea:hover { border-color: var(--wf-brand); }
+.case-status { text-align: center; font-weight: 600; margin: .9rem 0; }
+.case-verdict { text-align: center; margin-bottom: 1.25rem; overflow-x: clip; scroll-margin-top: 6rem; }
+.case-quote { margin: 0 0 1rem; color: var(--wf-muted); font-size: .92rem; }
+.case-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; margin: 1rem 0; }
+.case-stats .stat-tile { padding: .8rem .4rem; }
+.home-case-faces { display: flex; justify-content: center; gap: .75rem; margin-bottom: 1rem; }
+.home-case-faces .case-face { width: 4.2rem; height: 4.2rem; font-size: 2.2rem; }
+@media (prefers-reduced-motion: reduce) { .case-a.is-waiting { animation: none; } }

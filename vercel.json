@@ -4,7 +4,8 @@
   "crons": [
     { "path": "/cron/refill", "schedule": "0 6 * * *" },
     { "path": "/cron/daily-reminder", "schedule": "0 16 * * *" },
-    { "path": "/cron/daily-reminder", "schedule": "0 17 * * *" }
+    { "path": "/cron/daily-reminder", "schedule": "0 17 * * *" },
+    { "path": "/cron/daily-case", "schedule": "0 4,10,16,22 * * *" }
   ],
   "headers": [
     {

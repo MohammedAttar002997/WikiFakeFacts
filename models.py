@@ -310,6 +310,30 @@ class Feedback(db.Model):
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
     handled_at = db.Column(db.DateTime, nullable=True)  # When the owner ticked it off
 
+class DailyCase(db.Model):
+    """The case of one day (views/case.py): three suspects, one liar. Written ahead by /cron/daily-case."""
+    __table_args__ = (db.UniqueConstraint('date', name='uq_daily_case_date'),)
+    id = db.Column(db.Integer, primary_key=True)
+    date = db.Column(db.String(10), nullable=False)  # YYYY-MM-DD (UTC)
+    topic = db.Column(db.String(100), nullable=False)
+    case_json = db.Column(db.Text, nullable=False)  # The case with who lies (case_ai.py), never sent to a player as is
+    texts_json = db.Column(db.Text, nullable=False)  # {language: case_ai.CaseText}, what players read
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+
+class CasePlay(db.Model):
+    """A player's go at a daily case, one each."""
+    __table_args__ = (db.UniqueConstraint('case_id', 'user_id', name='uq_case_play'),)
+    id = db.Column(db.Integer, primary_key=True)
+    case_id = db.Column(db.Integer, db.ForeignKey('daily_case.id'), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, index=True)
+    asked = db.Column(db.Integer, nullable=False, default=0)  # Questions used
+    talk_json = db.Column(db.Text, nullable=False, default='[]')  # [[suspect, question, answer]], emptied after a week
+    busy_until = db.Column(db.DateTime, nullable=True)  # Set while a question is being answered
+    accused = db.Column(db.Integer, nullable=True)  # The suspect accused; None while the case is open
+    correct = db.Column(db.Boolean, nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+    finished_at = db.Column(db.DateTime, nullable=True)
+
 class ErrorLog(db.Model):
     """Unexpected errors, kept because Vercel's own logs only last minutes. Only the newest few hundred are kept,
     and nothing about the player: just the page, the error and where in the code it happened."""

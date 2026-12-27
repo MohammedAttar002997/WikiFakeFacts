@@ -103,6 +103,14 @@
 </section>
 
 <section class="home-section text-center">
+    <div class="home-case-faces" data-reveal aria-hidden="true"><span class="case-face case-face-1">🎓</span><span class="case-face case-face-2">⚓</span><span class="case-face case-face-3">🎭</span></div>
+    <span class="kicker">{{ _('Daily case') }}</span>
+    <h2 class="home-title reveal-words">{{ words(_('One of them is lying')) }}</h2>
+    <p class="home-sub mx-auto">{{ _('Question three suspects and catch the liar. A new case every day.') }}</p>
+    <a class="btn btn-primary btn-lg btn-arrowed" href="{{ url_for('daily_case') }}">{{ _('Open today’s case') }} <span class="btn-arrow"><i class="bi bi-chevron-right"></i></span></a>
+</section>
+
+<section class="home-section text-center">
     <h2 class="home-title reveal-words">{{ words(_('Leaderboard')) }}</h2>
     <p class="home-sub mx-auto" data-reveal>{{ _('The sharpest fake-fact detectors so far, ranked by rating.') }}</p>
     {% if top_players %}

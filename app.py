@@ -33,6 +33,7 @@ from why_wrong import fake_of, missed_round
 # Used by views/fakes.py as core.*, so tests stub them here
 from data import article_text, check_player_fake  # noqa: F401
 from data import check_topic_audience, resolve_topic, suggest_topics
+from case_ai import answer_suspect, translate_case, write_case  # noqa: F401  (views/case.py uses them as core.*)
 from progress_chart import category_breakdown
 from default_text import CATEGORIES, MENU, TOPICS, ALL_TOPICS, SURPRISE, GAME_LENGTH_OPTIONS, DIFFICULTY_OPTIONS, LANGUAGE_OPTIONS, LEADERBOARD_PERIODS
 from translations import (UI_LANGUAGES, current_language, format_date, template_context, template_globals, translate as _,
@@ -145,6 +146,7 @@ RATE_LIMITS = {
     'topic': (30, timedelta(hours=1)),        # typed topics sent to the AI age check, per player
     'follow': (60, timedelta(hours=1)),       # players followed, per player
     'feedback': (10, timedelta(hours=1)),     # feedback messages, per player (or per address when signed out)
+    'case': (300, timedelta(hours=1)),        # questions to the daily case's suspects, per address (a class shares one)
     'why': (20, timedelta(hours=1)),          # "Why was I wrong?" answers from Finn, per player
 }
 MAX_CHAT_MESSAGE = 500  # Characters
@@ -1012,6 +1014,7 @@ def delete_player_data(user, chat_id=None):
     classroom_views.delete_rooms_of(user)
     league_views.forget_player(user)
     friend_views.forget_player(user)
+    case_views.forget_player(user)
     for model in (Feedback, PushSubscription, RoundReport, UserBadge, PlayerAnalysis, Score, QuizSession, CustomContent):
         model.query.filter_by(user_id=user.id).delete()
     if chat_id:
@@ -2392,3 +2395,4 @@ from views import friends as friend_views  # noqa: E402
 from views import embed as embed_views  # noqa: E402,F401
 from views import help_chat  # noqa: E402,F401
 from views import feedback as feedback_views  # noqa: E402,F401
+from views import case as case_views  # noqa: E402

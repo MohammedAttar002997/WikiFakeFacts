@@ -48,7 +48,7 @@ def site_health():
     revisions, head = code_migrations()
     with db.engine.connect() as conn:
         database = MigrationContext.configure(conn).get_current_revision()
-    active = {'refill'} if app.config.get('CRON_SECRET') else set()
+    active = {'refill', 'daily-case'} if app.config.get('CRON_SECRET') else set()
     if active and push_ready():
         active.add('daily-reminder')
     try:
@@ -85,9 +85,11 @@ def admin():
         if status['schema'] != 'behind':
             raise
         return render_template('admin.html', stats=None, peak=1, health=status)
+    from views import case as case_views
     peak = max([n for _, n in stats['per_day']] + [1])
     plus_players = User.query.filter(User.plus_until > core.utcnow()).order_by(User.plus_until).all()
-    return render_template('admin.html', stats=stats, peak=peak, health=status, plus_players=plus_players)
+    return render_template('admin.html', stats=stats, peak=peak, health=status, plus_players=plus_players,
+                           cases=case_views.recent_cases())
 
 
 PLUS_DAYS = {'30': 30, '365': 365, 'forever': None}  # Choices in the admin's Plus form; '0' takes Plus away
