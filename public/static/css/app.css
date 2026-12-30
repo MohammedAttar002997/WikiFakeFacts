@@ -240,23 +240,68 @@ h1, h2, h3, h4, .fw-black { font-weight: 700; letter-spacing: -0.01em; }
 .wf-navbar .nav-link:hover { color: var(--wf-text); background: var(--wf-brand-soft); }
 .wf-navbar .nav-link.active { color: var(--wf-brand); background: var(--wf-brand-soft); }
 
-/* The menu: a drawer at the end of the page with everything that isn't in the bar */
-.menu-toggle { font-size: 1.25rem; }
+/* The menu button: three bars, the short one grows on hover */
 .menu-toggle:hover { transform: none; }
-.site-menu.offcanvas { width: min(20rem, 86vw); background: var(--wf-surface); color: var(--wf-text); border-color: var(--wf-border); }
-.site-menu .offcanvas-header { border-bottom: 1px solid var(--wf-border); }
-.site-menu-me { display: flex; align-items: center; gap: .75rem; min-width: 0; color: var(--wf-text); text-decoration: none; }
+.menu-bars { display: grid; gap: .24rem; width: 1.05rem; }
+.menu-bars i { height: 2px; border-radius: 2px; background: currentColor; transform-origin: right; transition: transform .25s ease; }
+[dir="rtl"] .menu-bars i { transform-origin: left; }
+.menu-bars i:nth-child(2) { transform: scaleX(.65); }
+.menu-toggle:hover .menu-bars i, .menu-toggle:focus-visible .menu-bars i { transform: none; }
+
+/* The menu: a floating panel at the end of the page with everything that isn't in the bar. It springs in, Finn pops up
+   in its header and the links follow one after the other */
+.site-menu.offcanvas { --away: calc(100% + 1.5rem); inset-block: .75rem auto; max-height: calc(100% - 1.5rem); inset-inline-end: .75rem; width: min(20rem, calc(100vw - 3rem));
+    overflow: hidden; color: var(--wf-text); background: var(--wf-surface); border: 1px solid var(--wf-border); border-radius: 1.6rem;
+    box-shadow: var(--wf-shadow-lg); transform: translateX(var(--away)); transition: transform .45s cubic-bezier(.2, 1.15, .35, 1); }
+[dir="rtl"] .site-menu.offcanvas { --away: calc(-100% - 1.5rem); }
+.site-menu.offcanvas.showing, .site-menu.offcanvas.show { transform: none; }
+.site-menu.offcanvas.hiding { transform: translateX(var(--away)); transition: transform .22s ease-in; }
+.offcanvas-backdrop { backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.site-menu .offcanvas-header { position: relative; flex: none; align-items: flex-end; min-height: 8.25rem; padding: 1rem 1.1rem; overflow: hidden;
+    color: #fff; background: linear-gradient(135deg, var(--wf-hero-from), var(--wf-hero-to)); }
+.site-menu .offcanvas-header::before { content: ""; position: absolute; inset-inline-start: -3rem; top: -4rem; width: 11rem; height: 11rem;
+    border-radius: 50%; background: rgba(255, 255, 255, .1); }
+.site-menu .btn-close { position: absolute; top: .9rem; inset-inline-end: .9rem; margin: 0; padding: .7rem; opacity: .85; transition: transform .3s ease; }
+.site-menu .btn-close:hover { opacity: 1; transform: rotate(90deg); }
+.site-menu-finn { position: absolute; bottom: -2.3rem; inset-inline-end: 1.9rem; width: 6.8rem; }
+.site-menu-finn .finn-shadow { display: none; }
+.site-menu:not(.showing, .show) .finn * { animation: none; }  /* Nobody sees him while the menu is closed */
+.site-menu-me { position: relative; display: flex; align-items: center; gap: .7rem; min-width: 0; max-width: calc(100% - 7.5rem); color: #fff; text-decoration: none; }
+.site-menu-me .avatar { box-shadow: 0 0 0 3px rgba(255, 255, 255, .3); transition: box-shadow .2s ease; }
+a.site-menu-me:hover .avatar { box-shadow: 0 0 0 3px #fff; }
 .site-menu-me > span:last-child { min-width: 0; }
-.site-menu-me b, .site-menu-me small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.site-menu-me small { color: var(--wf-muted); }
-.site-menu-me:hover small { color: var(--wf-brand); }
-.site-menu .nav { gap: .2rem; }
-.site-menu-main { margin-bottom: .75rem; padding-bottom: .75rem; border-bottom: 1px solid var(--wf-border); }
-.site-menu .nav-link { display: flex; align-items: center; gap: .75rem; min-height: 44px; padding: .5rem .9rem; border-radius: .8rem;
-    font-weight: 600; color: var(--wf-text); }
-.site-menu .nav-link .bi { color: var(--wf-muted); }
-.site-menu .nav-link:hover, .site-menu .nav-link.active { background: var(--wf-brand-soft); }
-.site-menu .nav-link.active, .site-menu .nav-link.active .bi { color: var(--wf-brand); }
+.site-menu-me b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.05rem; }
+.site-menu-me small { display: block; line-height: 1.25; }
+a.site-menu-me:hover small { text-decoration: underline; }
+.site-menu .offcanvas-body { --from: 5; padding: .75rem; overflow-x: hidden; }
+.site-menu .nav { gap: .15rem; }
+.site-menu-main { --from: 0; margin-bottom: .6rem; padding-bottom: .6rem; border-bottom: 1px solid var(--wf-border); }
+.site-menu .nav-link { position: relative; display: flex; align-items: center; gap: .8rem; min-height: 48px; padding: .35rem .5rem; border-radius: 1rem;
+    font-weight: 600; color: var(--wf-text); transition: background-color .2s ease; }
+.site-menu .nav-link .bi { display: grid; place-items: center; flex: none; width: 2.3rem; height: 2.3rem; border-radius: .75rem; font-size: 1.05rem;
+    color: color-mix(in srgb, var(--c) 72%, var(--wf-text)); background: color-mix(in srgb, var(--c) 18%, transparent);
+    transition: transform .3s cubic-bezier(.3, 1.8, .5, 1), color .2s ease, background-color .2s ease; }
+.site-menu .nav-link:hover, .site-menu .nav-link:focus-visible, .site-menu .nav-link.active { background: color-mix(in srgb, var(--c) 12%, transparent); }
+.site-menu .nav-link:hover .bi, .site-menu .nav-link:focus-visible .bi { transform: rotate(-8deg) scale(1.1); }
+.site-menu .nav-link.active::after { content: ""; width: .5rem; height: .5rem; margin-inline: auto .5rem; border-radius: 50%; background: var(--c); }
+.site-menu:is(.showing, .show) .nav-item { animation: var(--slide, menu-item) .4s cubic-bezier(.2, .9, .3, 1) backwards; animation-delay: calc((var(--from) + var(--i, 0)) * 35ms + 90ms); }
+.site-menu .nav-item:nth-child(2) { --i: 1; }
+.site-menu .nav-item:nth-child(3) { --i: 2; }
+.site-menu .nav-item:nth-child(4) { --i: 3; }
+.site-menu .nav-item:nth-child(5) { --i: 4; }
+.site-menu .nav-item:nth-child(n + 6) { --i: 5; }
+.site-menu:is(.showing, .show) .site-menu-finn { animation: menu-finn .6s cubic-bezier(.3, 1.6, .5, 1) .2s backwards; }
+@keyframes menu-item { from { opacity: 0; transform: translateX(1.75rem); } }
+[dir="rtl"] .site-menu { --slide: menu-item-rtl; }
+@keyframes menu-item-rtl { from { opacity: 0; transform: translateX(-1.75rem); } }
+@keyframes menu-finn { from { transform: translateY(100%); } }
+@media (min-width: 1200px) { .site-menu .offcanvas-body { --from: 0; } }
+/* Low windows (a phone on its side): the links need the room */
+@media (max-height: 480px) { .site-menu .offcanvas-header { min-height: 4.5rem; } .site-menu-finn { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+    .site-menu.offcanvas, .site-menu.offcanvas.hiding, .site-menu .nav-link .bi, .site-menu .btn-close, .menu-bars i { transition: none; }
+    .site-menu:is(.showing, .show) .nav-item, .site-menu:is(.showing, .show) .site-menu-finn { animation: none; }
+}
 
 .theme-toggle {
     width: 2.5rem;

@@ -54,26 +54,27 @@
     {% block head %}{% endblock %}
 </head>
 <body>
-    {# The pages players use most are in the bar on wide screens; the menu (a drawer) has all of them plus the rest #}
+    {# The pages players use most are in the bar on wide screens; the menu (a drawer) has all of them plus
+       the rest, each with its own color #}
     {% set nav_items = [
-        ('/', 'bi-house-door-fill', _('Home')),
-        ('/daily', 'bi-flag-fill', _('Challenges')),
-        ('/leaderboard', 'bi-trophy-fill', _('Leaderboard')),
-        ('/players', 'bi-people-fill', _('Players')),
-        ('/analysis', 'bi-graph-up-arrow', _('My Progress')),
+        ('/', 'bi-house-door-fill', _('Home'), '#8b5cf6'),
+        ('/daily', 'bi-flag-fill', _('Challenges'), '#f97316'),
+        ('/leaderboard', 'bi-trophy-fill', _('Leaderboard'), '#eab308'),
+        ('/players', 'bi-people-fill', _('Players'), '#3b82f6'),
+        ('/analysis', 'bi-graph-up-arrow', _('My Progress'), '#10b981'),
     ] %}
     {% set menu_items = [
-        ('/custom_quiz', 'bi-file-earmark-plus-fill', _('Custom Quiz')),
-        (url_for('topics_index'), 'bi-collection', _('Topics')),
-        ('/chatbot', 'bi-robot', _('Help')),
-        (url_for('feedback'), 'bi-chat-heart', _('Feedback')),
+        ('/custom_quiz', 'bi-file-earmark-plus-fill', _('Custom Quiz'), '#ec4899'),
+        (url_for('topics_index'), 'bi-collection', _('Topics'), '#06b6d4'),
+        ('/chatbot', 'bi-robot', _('Help'), '#f59e0b'),
+        (url_for('feedback'), 'bi-chat-heart', _('Feedback'), '#f43f5e'),
     ] %}
     {% set language_names = {'en': 'English', 'es': 'Español', 'fr': 'Français', 'de': 'Deutsch', 'it': 'Italiano', 'pt': 'Português', 'ar': 'العربية'} %}
-    {% macro nav_link(href, icon, label, tour=false) %}
+    {% macro nav_link(href, icon, label, tour=false, color='') %}
     {% set active = request.path == href or (href != '/' and request.path.startswith(href))
                     or (href == '/daily' and (request.path == '/case' or request.path.startswith('/case/') or request.path.startswith('/event') or request.path.startswith('/fakes') or request.path.startswith('/f/') or request.path.startswith('/league')))
                     or (href == '/players' and request.path.startswith('/friends')) %}
-    <li class="nav-item">
+    <li class="nav-item"{% if color %} style="--c:{{ color }}"{% endif %}>
         <a class="nav-link{% if active %} active{% endif %}" href="{{ href }}"{% if tour %} data-tour="nav-{{ href.strip('/') or 'home' }}"{% endif %}{% if active %} aria-current="page"{% endif %}{% if href == '/analysis' %} data-loading="{{ _('Analyzing your progress…') }}" data-loading-tips="analysis"{% endif %}>
             <i class="bi {{ icon }}"></i>{{ label }}
         </a>
@@ -116,11 +117,11 @@
                 </button>
                 <button type="button" class="theme-toggle menu-toggle" data-bs-toggle="offcanvas" data-bs-target="#siteMenu"
                         aria-controls="siteMenu" aria-label="{{ _('Menu') }}" title="{{ _('Menu') }}">
-                    <i class="bi bi-list"></i>
+                    <span class="menu-bars" aria-hidden="true"><i></i><i></i><i></i></span>
                 </button>
             </div>
             <ul class="navbar-nav ms-auto gap-1 d-none d-xl-flex">
-                {% for href, icon, label in nav_items %}{{ nav_link(href, icon, label, tour=true) }}{% endfor %}
+                {% for href, icon, label, color in nav_items %}{{ nav_link(href, icon, label, tour=true) }}{% endfor %}
             </ul>
         </div>
     </nav>
@@ -128,22 +129,23 @@
     {# Outside the bar: its blur would keep a fixed element inside it #}
     <div class="offcanvas offcanvas-end site-menu" tabindex="-1" id="siteMenu" aria-label="{{ _('Menu') }}">
         <div class="offcanvas-header">
+            <div class="site-menu-finn" aria-hidden="true">{% with finn_mood='happy', finn_face=false %}{% include "_finn.html" %}{% endwith %}</div>
             {% if me %}
             <a class="site-menu-me" href="{{ url_for('account') }}"{% if request.path.startswith('/account') %} aria-current="page"{% endif %}>
                 {{ avatar(me, 'sm') }}
                 <span><b dir="auto">{{ me.username }}</b><small>{{ _('Profile and account') }}</small></span>
             </a>
-            {% else %}<span class="fw-bold">{{ _('Menu') }}</span>{% endif %}
-            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{{ _('Close') }}"></button>
+            {% else %}<span class="site-menu-me"><b>{{ _('Menu') }}</b></span>{% endif %}
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="{{ _('Close') }}"></button>
         </div>
         <nav class="offcanvas-body" aria-label="{{ _('Menu') }}">
             <ul class="nav flex-column d-xl-none site-menu-main">
-                {% for href, icon, label in nav_items %}{{ nav_link(href, icon, label) }}{% endfor %}
+                {% for href, icon, label, color in nav_items %}{{ nav_link(href, icon, label, color=color) }}{% endfor %}
             </ul>
             <ul class="nav flex-column">
-                {% for href, icon, label in menu_items %}{{ nav_link(href, icon, label) }}{% endfor %}
-                {% if me %}{{ nav_link(url_for('setup', tour=1), 'bi-signpost-2', _('Take the tour')) }}{% endif %}
-                {% if is_admin %}{{ nav_link(url_for('admin'), 'bi-speedometer2', 'Admin') }}{% endif %}
+                {% for href, icon, label, color in menu_items %}{{ nav_link(href, icon, label, color=color) }}{% endfor %}
+                {% if me %}{{ nav_link(url_for('setup', tour=1), 'bi-signpost-2', _('Take the tour'), color='#8b5cf6') }}{% endif %}
+                {% if is_admin %}{{ nav_link(url_for('admin'), 'bi-speedometer2', 'Admin', color='#64748b') }}{% endif %}
             </ul>
         </nav>
     </div>
