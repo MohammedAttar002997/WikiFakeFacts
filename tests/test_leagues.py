@@ -103,7 +103,7 @@ def test_the_page_shows_your_group_and_points(login, clock, app_ctx):
         score.timestamp = MONDAY
     played('Ben', [(HARD, 3)], MONDAY)
     db.session.commit()
-    html = client.get('/league').get_data(as_text=True)
+    html = client.get('/league').get_data(as_text=True).split('<main')[1]  # Without the menu, which has the name too
     # The heading's words sit in their own spans for the word-by-word reveal, so look at the text without the tags
     assert 'Weekly league' in re.sub(r'<[^>]+>', '', html) and 'Bronze' in html
     ben, ann = html.index('>Ben<'), html.index('>Ann<')

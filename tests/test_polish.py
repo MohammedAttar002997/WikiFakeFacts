@@ -95,10 +95,29 @@ def test_assistant_failures_show_a_translated_message(login, monkeypatch):
 
 # ---------- Navigation, titles, layout -------------------------------------------------------------------------------
 
-def test_signed_in_players_can_reach_their_profile_from_the_navbar(login, app):
-    html = login('Player').get('/leaderboard').get_data(as_text=True)
-    assert 'class="nav-avatar' in html and html.count('href="/account"') >= 2  # Photo (wide) and menu item (phone)
-    assert 'class="nav-avatar' not in app.test_client().get('/leaderboard').get_data(as_text=True)
+def bar_and_menu(html):
+    bar, menu = html.index('class="navbar-nav'), html.index('id="siteMenu"')
+    return html[bar:menu], html[menu:html.index('<main')]
+
+
+def test_the_menu_holds_every_page_and_the_bar_the_main_ones(login):
+    bar, menu = bar_and_menu(login('Player').get('/daily').get_data(as_text=True))
+    for page in ('/', '/daily', '/leaderboard', '/players', '/analysis'):
+        assert f'href="{page}"' in bar and f'href="{page}"' in menu
+    for page in ('/custom_quiz', '/topics', '/chatbot', '/feedback', '/account', '/setup?tour=1'):
+        assert f'href="{page}"' in menu and f'href="{page}"' not in bar
+    assert 'href="/admin"' not in menu
+
+
+def test_the_menu_of_a_visitor_has_no_profile(app):
+    _, menu = bar_and_menu(app.test_client().get('/leaderboard').get_data(as_text=True))
+    assert 'href="/account"' not in menu and 'tour=1' not in menu and 'href="/chatbot"' in menu
+
+
+def test_the_owner_finds_admin_in_the_menu(login, app, monkeypatch):
+    monkeypatch.setitem(app.config, 'ADMIN_USERS', 'Boss')
+    _, menu = bar_and_menu(login('Boss').get('/daily').get_data(as_text=True))
+    assert 'href="/admin"' in menu
 
 
 @pytest.mark.parametrize('path, title', [('/leaderboard', 'Leaderboard'), ('/players', 'Players'),

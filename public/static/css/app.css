@@ -236,11 +236,27 @@ h1, h2, h3, h4, .fw-black { font-weight: 700; letter-spacing: -0.01em; }
 /* Translated labels are longer; tighten the horizontal nav on mid-size screens */
 @media (min-width: 1200px) and (max-width: 1399.98px) {
     .wf-navbar .nav-link { padding: .4rem .5rem !important; font-size: .86rem; }
-    .wf-navbar .nav-link .bi { display: none; }
-    .wf-navbar .navbar-nav { gap: 0 !important; }
 }
 .wf-navbar .nav-link:hover { color: var(--wf-text); background: var(--wf-brand-soft); }
 .wf-navbar .nav-link.active { color: var(--wf-brand); background: var(--wf-brand-soft); }
+
+/* The menu: a drawer at the end of the page with everything that isn't in the bar */
+.menu-toggle { font-size: 1.25rem; }
+.menu-toggle:hover { transform: none; }
+.site-menu.offcanvas { width: min(20rem, 86vw); background: var(--wf-surface); color: var(--wf-text); border-color: var(--wf-border); }
+.site-menu .offcanvas-header { border-bottom: 1px solid var(--wf-border); }
+.site-menu-me { display: flex; align-items: center; gap: .75rem; min-width: 0; color: var(--wf-text); text-decoration: none; }
+.site-menu-me > span:last-child { min-width: 0; }
+.site-menu-me b, .site-menu-me small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.site-menu-me small { color: var(--wf-muted); }
+.site-menu-me:hover small { color: var(--wf-brand); }
+.site-menu .nav { gap: .2rem; }
+.site-menu-main { margin-bottom: .75rem; padding-bottom: .75rem; border-bottom: 1px solid var(--wf-border); }
+.site-menu .nav-link { display: flex; align-items: center; gap: .75rem; min-height: 44px; padding: .5rem .9rem; border-radius: .8rem;
+    font-weight: 600; color: var(--wf-text); }
+.site-menu .nav-link .bi { color: var(--wf-muted); }
+.site-menu .nav-link:hover, .site-menu .nav-link.active { background: var(--wf-brand-soft); }
+.site-menu .nav-link.active, .site-menu .nav-link.active .bi { color: var(--wf-brand); }
 
 .theme-toggle {
     width: 2.5rem;
@@ -1085,9 +1101,17 @@ h1, h2, h3, h4, .fw-black { font-weight: 700; letter-spacing: -0.01em; }
 @media (min-width: 577px) { .seg-pills { flex-wrap: nowrap; border-radius: 999px; } }
 /* Five tabs or long translations: more than one row rather than cut off */
 .seg-many { flex-wrap: wrap; border-radius: 1.6rem; }
+/* The Challenges tabs may be wider than the page's own column, so they look the same on every page behind them */
+@media (min-width: 768px) { .challenge-screen > nav { margin-inline: calc(50% - min(50vw - 1.5rem, 35rem)); } }
 .seg-pills .nav-link { display: inline-flex; align-items: center; min-height: 44px; border-radius: 999px; font-weight: 600;
     white-space: nowrap; padding: .45rem 1rem; }
 .seg-pills .nav-link.active { background: var(--wf-brand); color: #fff; box-shadow: none; }
+/* Phones: five tabs in two or three rows, not one below the other */
+@media (max-width: 576px) {
+    .seg-many { gap: .1rem; }
+    .seg-many .nav-link { padding: .4rem .65rem; font-size: .85rem; }
+    .seg-many .nav-link .bi { display: none; }
+}
 [data-bs-theme="dark"] .seg-pills .nav-link.active { color: #1a1029; }
 
 .dropzone {
@@ -1673,10 +1697,6 @@ mark.diff-fake { background: rgba(239, 68, 68, .16); text-decoration-color: #ef4
 /* The PIN field's wide letter spacing is for digits; it breaks up the Arabic placeholder */
 [dir="rtl"] .hero-form .hero-pin::placeholder { letter-spacing: 0; }
 
-/* ---------- Navbar profile link ------------------------------------------------------- */
-.nav-avatar { border-radius: 50%; text-decoration: none; }
-.nav-avatar .avatar { --size: 2.5rem; transition: box-shadow .2s ease; }
-.nav-avatar:hover .avatar, .nav-avatar:focus-visible .avatar { box-shadow: 0 0 0 3px var(--wf-brand-soft), 0 0 0 4px var(--wf-brand); }
 /* Small phones: a smaller brand keeps it on one row with the bell, language, theme and menu buttons (Poppins runs
    wider than the old font, so it's a step smaller than before) */
 @media (max-width: 420px) {
