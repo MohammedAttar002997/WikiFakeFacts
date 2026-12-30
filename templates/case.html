@@ -3,6 +3,8 @@
 
 {% block title %}{{ _('Daily case') }} · WikiFakeFact{% endblock %}
 
+{% block head_extra %}{% if earlier %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
+
 {% block content %}
 {# Three suspects, one liar (views/case.py). The forms work without JavaScript; case.js answers without a reload #}
 <div class="challenge-screen case-screen">
@@ -20,7 +22,7 @@
     </div>
     {% else %}
     <div class="case-brief">
-        <span class="kicker">{{ _("Today's topic") }}</span>
+        <span class="kicker">{% if earlier %}<i class="bi bi-calendar3 me-1" aria-hidden="true"></i><span dir="ltr">{{ date }}</span>{% else %}{{ _("Today's topic") }}{% endif %}</span>
         <h2 class="case-topic">{{ texts.topic }}</h2>
         <p class="mb-0">{{ texts.intro }}</p>
     </div>
@@ -36,12 +38,12 @@
         <div class="case-stats">
             <div class="stat-tile"><div class="value">{{ result.caught }}%</div><div class="label">{{ _('of players caught the liar') }}</div></div>
             <div class="stat-tile"><div class="value"><span dir="ltr">{{ questions - left }} / {{ questions }}</span></div><div class="label">{{ _('questions used') }}</div></div>
-            <div class="stat-tile"><div class="value">{{ result.streak }}</div><div class="label">{{ _('liars caught in a row') }}</div></div>
+            {% if not earlier %}<div class="stat-tile"><div class="value">{{ result.streak }}</div><div class="label">{{ _('liars caught in a row') }}</div></div>{% endif %}
         </div>
-        <button type="button" class="btn btn-primary" id="caseShare" data-url="{{ url_for('daily_case', _external=True) }}" data-copied="{{ _('Copied!') }}"
-                data-text="🕵️ {{ (_('I caught the liar in today’s case about {topic}. Can you?') if result.correct else _('The liar in today’s case about {topic} fooled me. Can you catch them?')).format(topic=texts.topic) }}">
+        <button type="button" class="btn btn-primary" id="caseShare" data-url="{{ url_for('earlier_case', date=date, _external=True) }}" data-copied="{{ _('Copied!') }}"
+                data-text="🕵️ {{ (_('I caught the liar in the case about {topic}. Can you?') if result.correct else _('The liar in the case about {topic} fooled me. Can you catch them?')).format(topic=texts.topic) }}">
             <i class="bi bi-share me-1"></i><span>{{ _('Share') }}</span></button>
-        <p class="small text-muted mt-3 mb-0">{{ _('Come back tomorrow for a new case.') }}</p>
+        {% if not earlier %}<p class="small text-muted mt-3 mb-0">{{ _('Come back tomorrow for a new case.') }}</p>{% endif %}
     </section>
     {% endif %}
 
@@ -107,6 +109,10 @@
     </div>
     {% endif %}
     {% endif %}
+    <div class="case-more">
+        {% if earlier %}<a class="btn btn-outline-primary" href="{{ url_for('daily_case') }}"><i class="bi bi-search me-1"></i>{{ _("Today's case") }}</a>{% endif %}
+        <a class="btn btn-outline-primary" rel="nofollow" href="{{ url_for('case_archive') }}"><i class="bi bi-archive me-1"></i>{{ _('Earlier cases') }}</a>
+    </div>
 </div>
 {% endblock %}
 

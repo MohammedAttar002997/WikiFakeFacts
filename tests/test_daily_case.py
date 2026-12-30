@@ -37,6 +37,7 @@ def suspects(monkeypatch):
         return f'Answer to {question}'
     monkeypatch.setattr(app_module, 'answer_suspect', answer)
     case_views._visitor_case.clear()
+    case_views._archive.clear()
     return stub
 
 
@@ -174,18 +175,65 @@ def test_long_questions_are_cut_and_odd_ones_escaped(login, make_case, suspects)
     assert '<script>alert(1)' not in client.get('/case').get_data(as_text=True)
 
 
-def test_cases_of_other_days(login, make_case, app_ctx):
-    client, tomorrow, old = login('Player'), make_case(1), make_case(-2)
+def day(offset):
+    return rules.shift(app_module.today_utc(), offset)
+
+
+def test_an_earlier_case_can_be_played(login, make_case, app_ctx):
+    case_id, client = make_case(-3), login('Player')
+    page = client.get('/case/archive').get_data(as_text=True)
+    assert f'href="/case/{day(-3)}"' in page and '</i>Play</span>' in page
+    page = client.get(f'/case/{day(-3)}').get_data(as_text=True)
+    assert 'It leans.' in page and '3 questions left' in page and 'SECRET' not in page and 'noindex' in page
+    assert ask(client, case_id, 1).get_json()['left'] == 2
+    assert '</i>Continue</span>' in client.get('/case/archive').get_data(as_text=True)
+    response = client.post('/case/accuse', data={'case': case_id, 'suspect': 1})
+    assert response.location == f'/case/{day(-3)}#verdict'
+    page = client.get(response.location).get_data(as_text=True)
+    assert 'You caught Captain Marlow!' in page and f'/case/{day(-3)}"' in page
+    assert 'liars caught in a row' not in page and 'Come back tomorrow' not in page
+    assert 'bi-check2"></i>Caught' in client.get('/case/archive').get_data(as_text=True)
+    assert 'bi-check2"></i>Caught' not in login('Other').get('/case/archive').get_data(as_text=True)
+
+
+def test_cases_to_come_and_too_old_ones_stay_shut(login, app, make_case, app_ctx):
+    client, tomorrow, old = login('Player'), make_case(1), make_case(-rules.ARCHIVE_DAYS - 1)
     for case_id in (tomorrow, old, 999, 'x'):
         assert ask(client, case_id).status_code == 404
         assert 'SECRET' not in accuse(client, case_id, 1)
-    yesterday = make_case(-1)
-    assert ask(client, yesterday).status_code == 404  # Not begun in time
-    user = User.query.filter_by(username='Player').one()
-    db.session.add(CasePlay(case_id=yesterday, user_id=user.id))
-    db.session.commit()
-    assert ask(client, yesterday).status_code == 200  # Begun before midnight: it can be finished
-    assert 'You caught the liar in yesterday’s case!' in accuse(client, yesterday, 1)
+    for who in (client, app.test_client()):
+        # A case that's ready for tomorrow looks just like a day without one
+        for date in (day(1), day(2), day(-1), day(-rules.ARCHIVE_DAYS - 1), 'x', '2026-13-45', day(-1).replace('-', '')):
+            assert who.get(f'/case/{date}').status_code == 404, date
+        assert 'No earlier cases yet.' in who.get('/case/archive').get_data(as_text=True)
+    assert client.get(f'/case/{day(0)}').location == '/case'
+    assert CasePlay.query.count() == 0
+
+
+def test_a_case_begun_before_midnight_can_be_finished(login, make_case, app_ctx, monkeypatch):
+    case_id, client = make_case(), login('Player')
+    ask(client, case_id)
+    tomorrow = day(1)
+    monkeypatch.setattr(case_views, 'today_utc', lambda: tomorrow)
+    assert ask(client, case_id).get_json()['left'] == 1
+    assert 'You caught Captain Marlow!' in accuse(client, case_id, 1)
+
+
+def test_earlier_cases_do_not_mend_a_streak(login, make_case, app_ctx):
+    client = login('Player')
+    accuse(client, make_case(-1), 1)
+    page = accuse(client, make_case(), 1)
+    assert re.search(r'class="value">1</div><div class="label">liars caught in a row', page)
+
+
+def test_visitors_read_earlier_cases_from_memory(app, make_case, queries):
+    make_case(-1)
+    for path in ('/case/archive', f'/case/{day(-1)}'):
+        app.test_client().get(path)
+        queries.clear()
+        page = app.test_client().get(path).get_data(as_text=True)
+        assert 'Tower' in page and queries == []
+    assert 'Sign in to question them' in page and 'SECRET' not in page
 
 
 def test_players_do_not_see_each_others_questions(login, make_case):
@@ -324,11 +372,19 @@ def test_the_writer_being_down_is_saved_for_the_owner(writer, app_ctx):
 def test_typed_questions_are_forgotten_after_a_week(writer, make_case, make_user, app_ctx):
     user = make_user()
     for days in (-8, -2):
-        db.session.add(CasePlay(case_id=make_case(days), user_id=user, talk_json='[[0, "q", "a"]]', accused=1, correct=True))
+        db.session.add(CasePlay(case_id=make_case(days), user_id=user, talk_json='[[0, "q", "a"]]', accused=1, correct=True,
+                                created_at=app_module.utcnow() + timedelta(days=days)))
     db.session.commit()
     writer.run()
     db.session.expire_all()
     assert [p.talk_json for p in CasePlay.query.order_by(CasePlay.id)] == ['[]', '[[0, "q", "a"]]']
+
+
+def test_the_talk_of_an_old_case_being_played_is_kept(writer, login, make_case, app_ctx):
+    ask(login('Player'), make_case(-20), 0, 'Mine?')
+    writer.run()
+    db.session.expire_all()
+    assert 'Mine?' in CasePlay.query.one().talk_json
 
 
 def test_the_owner_can_remove_a_case(login, app, make_case, monkeypatch, app_ctx):

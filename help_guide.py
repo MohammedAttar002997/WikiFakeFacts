@@ -45,7 +45,8 @@ def features(timed_seconds, event_best_of, max_file_mb, custom_quiz='open'):
         Feature('Daily case', f'Three suspects each state a fact about the day\'s topic, and one of them lies. You have '
                 f'{daily_case.QUESTIONS} questions in total for the suspects (typed in your own words), then you accuse '
                 'one, once. The liar\'s answers hold a clue that can\'t fit their statement. New at midnight UTC; it '
-                'earns no league points.', '/case'),
+                f'earns no league points. Cases missed in the last {daily_case.ARCHIVE_DAYS} days are under "Earlier cases" '
+                'on that page, but only a case begun on its own day counts for liars caught in a row.', '/case'),
         Feature('Weekly event', f'A new theme every Monday. Your {event_best_of} best event quizzes of the week '
                 'count for the event leaderboard.', '/event'),
         Feature('Weekly league', f'Finishing any quiz puts you in this week\'s league: groups of up to '

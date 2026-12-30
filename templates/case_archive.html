@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_macros.html" import reveal_words %}
+
+{% block title %}{{ _('Earlier cases') }} · WikiFakeFact{% endblock %}
+{% block head_extra %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+{# The daily cases of the last weeks, with how the player did (views/case.py) #}
+<div class="challenge-screen">
+    {% include "_challenge_switch.html" %}
+    <div class="page-head">
+        <h1 class="reveal-words">{{ reveal_words(_('Earlier cases')) }}</h1>
+        <p>{{ _('Missed a day? The cases of the last {n} days are still open.').format(n=archive_days) }}</p>
+    </div>
+    {% if cases %}
+    <div class="rank-list fake-list">
+        {% for case in cases %}
+        <a class="fake-row" rel="nofollow" href="{{ url_for('earlier_case', date=case.date) }}">
+            <div class="flex-grow-1 min-w-0">
+                <div class="fw-bold text-truncate">{{ case.topic }}</div>
+                <div class="small text-muted"><span dir="ltr">{{ case.date }}</span></div>
+            </div>
+            {% if case.play and case.play.accused is not none %}
+            <span class="chip flex-shrink-0"><i class="bi {{ 'bi-check2' if case.play.correct else 'bi-x-lg' }}"></i>{{ _('Caught') if case.play.correct else _('Got away') }}</span>
+            {% else %}
+            <span class="btn btn-primary btn-sm flex-shrink-0"><i class="bi bi-play-fill"></i>{{ _('Continue') if case.play else _('Play') }}</span>
+            {% endif %}
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="wf-card wf-card-pad text-center"><p class="mb-0">{{ _('No earlier cases yet.') }}</p></div>
+    {% endif %}
+    <div class="case-more"><a class="btn btn-outline-primary" href="{{ url_for('daily_case') }}"><i class="bi bi-search me-1"></i>{{ _("Today's case") }}</a></div>
+</div>
+{% endblock %}

@@ -880,7 +880,6 @@
   "Finn is still writing today’s case. Please come back a little later.": "Finn schreibt den heutigen Fall noch. Schau bitte etwas später wieder vorbei.",
   "Got away": "Entkommen",
   "How do you know that?": "Woher weißt du das?",
-  "I caught the liar in today’s case about {topic}. Can you?": "Ich habe den Lügner im heutigen Fall über {topic} erwischt. Schaffst du es auch?",
   "It was {name}.": "Es war {name}.",
   "Lied": "Hat gelogen",
   "No questions left. Who is lying?": "Keine Fragen mehr. Wer lügt?",
@@ -890,8 +889,6 @@
   "Question three suspects and catch the liar. A new case every day.": "Befrage drei Verdächtige und erwische den Lügner. Jeden Tag ein neuer Fall.",
   "Sign in to question them": "Anmelden und befragen",
   "The clue:": "Der Hinweis:",
-  "The liar in today’s case about {topic} fooled me. Can you catch them?": "Der Lügner im heutigen Fall über {topic} hat mich reingelegt. Kannst du ihn erwischen?",
-  "The liar in yesterday’s case got away.": "Der Lügner im gestrigen Fall ist entkommen.",
   "The suspect stays silent. Try again; it cost you no question.": "Der Verdächtige schweigt. Versuch es noch einmal; es hat dich keine Frage gekostet.",
   "The suspects’ answers are written by AI. Please don’t type private details.": "Die Antworten der Verdächtigen schreibt eine KI. Bitte gib keine privaten Daten ein.",
   "The truth:": "Die Wahrheit:",
@@ -900,7 +897,6 @@
   "Told the truth": "Hat die Wahrheit gesagt",
   "What happened next?": "Was ist danach passiert?",
   "Who else was involved?": "Wer war noch beteiligt?",
-  "You caught the liar in yesterday’s case!": "Du hast den Lügner im gestrigen Fall erwischt!",
   "You caught {name}!": "Du hast {name} erwischt!",
   "You have no questions left, or the last one is still being answered.": "Du hast keine Fragen mehr, oder die letzte wird noch beantwortet.",
   "Your question": "Deine Frage",
@@ -909,5 +905,11 @@
   "questions used": "Fragen gebraucht",
   "you accused": "von dir beschuldigt",
   "{name} is thinking…": "{name} denkt nach…",
-  "{n} questions left": "Noch {n} Fragen"
+  "{n} questions left": "Noch {n} Fragen",
+  "Earlier cases": "Frühere Fälle",
+  "Today's case": "Heutiger Fall",
+  "No earlier cases yet.": "Noch keine früheren Fälle.",
+  "Missed a day? The cases of the last {n} days are still open.": "Einen Tag verpasst? Die Fälle der letzten {n} Tage sind noch offen.",
+  "I caught the liar in the case about {topic}. Can you?": "Ich habe den Lügner im Fall über {topic} erwischt. Schaffst du es auch?",
+  "The liar in the case about {topic} fooled me. Can you catch them?": "Der Lügner im Fall über {topic} hat mich reingelegt. Kannst du ihn erwischen?"
 }

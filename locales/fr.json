@@ -880,7 +880,6 @@
   "Finn is still writing today’s case. Please come back a little later.": "Finn écrit encore l’affaire du jour. Reviens un peu plus tard.",
   "Got away": "En fuite",
   "How do you know that?": "Comment le sais-tu ?",
-  "I caught the liar in today’s case about {topic}. Can you?": "J’ai démasqué le menteur de l’affaire du jour sur {topic}. Et toi ?",
   "It was {name}.": "C’était {name}.",
   "Lied": "A menti",
   "No questions left. Who is lying?": "Plus de questions. Qui ment ?",
@@ -890,8 +889,6 @@
   "Question three suspects and catch the liar. A new case every day.": "Interroge trois suspects et démasque le menteur. Une nouvelle affaire chaque jour.",
   "Sign in to question them": "Connecte-toi pour les interroger",
   "The clue:": "L’indice :",
-  "The liar in today’s case about {topic} fooled me. Can you catch them?": "Le menteur de l’affaire du jour sur {topic} m’a eu. Sauras-tu le démasquer ?",
-  "The liar in yesterday’s case got away.": "Le menteur de l’affaire d’hier s’est échappé.",
   "The suspect stays silent. Try again; it cost you no question.": "Le suspect garde le silence. Réessaie ; tu n’as pas perdu de question.",
   "The suspects’ answers are written by AI. Please don’t type private details.": "Les réponses des suspects sont écrites par une IA. N’écris pas de données privées.",
   "The truth:": "La vérité :",
@@ -900,7 +897,6 @@
   "Told the truth": "A dit la vérité",
   "What happened next?": "Que s’est-il passé ensuite ?",
   "Who else was involved?": "Qui d’autre y a participé ?",
-  "You caught the liar in yesterday’s case!": "Tu as démasqué le menteur de l’affaire d’hier !",
   "You caught {name}!": "Tu as démasqué {name} !",
   "You have no questions left, or the last one is still being answered.": "Tu n’as plus de questions, ou la dernière attend encore sa réponse.",
   "Your question": "Ta question",
@@ -909,5 +905,11 @@
   "questions used": "questions utilisées",
   "you accused": "ton accusation",
   "{name} is thinking…": "{name} réfléchit…",
-  "{n} questions left": "{n} questions restantes"
+  "{n} questions left": "{n} questions restantes",
+  "Earlier cases": "Affaires précédentes",
+  "Today's case": "Affaire du jour",
+  "No earlier cases yet.": "Pas encore d’affaires précédentes.",
+  "Missed a day? The cases of the last {n} days are still open.": "Un jour manqué ? Les affaires des {n} derniers jours sont encore ouvertes.",
+  "I caught the liar in the case about {topic}. Can you?": "J’ai démasqué le menteur dans l’affaire sur {topic}. Et toi ?",
+  "The liar in the case about {topic} fooled me. Can you catch them?": "Le menteur de l’affaire sur {topic} m’a eu. Peux-tu le démasquer ?"
 }

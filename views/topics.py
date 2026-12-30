@@ -155,7 +155,7 @@ def robots():
     Nor are the language links, which only change a visitor's setting."""
     lines = ['User-agent: *'] + [f'Disallow: {path}' for path in (
         '/admin', '/account', '/setup', '/quiz', '/results', '/review', '/history', '/analysis', '/class', '/live',
-        '/practice', '/push', '/cron', '/api', '/report', '/tour', '/fakes/new', '/language/')]
+        '/practice', '/push', '/cron', '/api', '/report', '/tour', '/fakes/new', '/language/', '/case/archive')]
     lines += ['', f'Sitemap: {url_for("sitemap", _external=True)}', '']
     # s-maxage lets Vercel's CDN answer repeat requests without starting the function
     return Response('\n'.join(lines), mimetype='text/plain',

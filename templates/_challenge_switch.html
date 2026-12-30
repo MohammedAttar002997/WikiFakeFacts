@@ -2,7 +2,7 @@
 <nav aria-label="{{ _('Challenges') }}">
     <ul class="nav seg seg-pills seg-many mb-4">
         {% for href, icon, label in [('/daily', 'bi-calendar-check-fill', _('Daily challenge')), ('/case', 'bi-search', _('Daily case')), ('/event', 'bi-stars', _('Weekly event')), ('/fakes', 'bi-incognito', _('Player fakes')), ('/league', 'bi-trophy-fill', _('League'))] %}
-        {% set active = request.path == href %}
+        {% set active = request.path == href or (href == '/case' and request.path.startswith('/case/')) %}
         <li class="nav-item">
             <a class="nav-link{% if active %} active{% endif %}" href="{{ href }}"{% if active %} aria-current="page"{% endif %}>
                 <i class="bi {{ icon }} me-1"></i>{{ label }}
