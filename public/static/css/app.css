@@ -2236,8 +2236,9 @@ details.wf-card > summary { cursor: pointer; list-style-position: inside; }
 .case-status { text-align: center; font-weight: 600; margin: .9rem 0; }
 .case-verdict { text-align: center; margin-bottom: 1.25rem; overflow-x: clip; scroll-margin-top: 6rem; }
 .case-quote { margin: 0 0 1rem; color: var(--wf-muted); font-size: .92rem; }
-.case-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; margin: 1rem 0; }
+.case-stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .6rem; margin: 1rem 0; }
 .case-stats .stat-tile { padding: .8rem .4rem; }
+.case-more { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-top: 1.5rem; }
 .home-case-faces { display: flex; justify-content: center; gap: .75rem; margin-bottom: 1rem; }
 .home-case-faces .case-face { width: 4.2rem; height: 4.2rem; font-size: 2.2rem; }
 @media (prefers-reduced-motion: reduce) { .case-a.is-waiting { animation: none; } }

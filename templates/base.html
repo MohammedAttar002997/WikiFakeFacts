@@ -71,7 +71,7 @@
     {% set language_names = {'en': 'English', 'es': 'Español', 'fr': 'Français', 'de': 'Deutsch', 'it': 'Italiano', 'pt': 'Português', 'ar': 'العربية'} %}
     {% macro nav_link(href, icon, label, tour=false) %}
     {% set active = request.path == href or (href != '/' and request.path.startswith(href))
-                    or (href == '/daily' and (request.path == '/case' or request.path.startswith('/event') or request.path.startswith('/fakes') or request.path.startswith('/f/') or request.path.startswith('/league')))
+                    or (href == '/daily' and (request.path == '/case' or request.path.startswith('/case/') or request.path.startswith('/event') or request.path.startswith('/fakes') or request.path.startswith('/f/') or request.path.startswith('/league')))
                     or (href == '/players' and request.path.startswith('/friends')) %}
     <li class="nav-item">
         <a class="nav-link{% if active %} active{% endif %}" href="{{ href }}"{% if tour %} data-tour="nav-{{ href.strip('/') or 'home' }}"{% endif %}{% if active %} aria-current="page"{% endif %}{% if href == '/analysis' %} data-loading="{{ _('Analyzing your progress…') }}" data-loading-tips="analysis"{% endif %}>
@@ -170,7 +170,7 @@
     </main>
 
     {# Not on the help page itself, nor during a round, where it covered the answers on phones #}
-    {% if request.path not in ('/chatbot', '/quiz', '/try', '/case') and not request.path.startswith('/live/') %}
+    {% if request.path not in ('/chatbot', '/quiz', '/try', '/case') and not request.path.startswith(('/live/', '/case/')) %}
     <a href="/chatbot" class="chatbot-fab" data-tour="help" title="{{ _('Need help? Ask the assistant') }}" aria-label="{{ _('Open help assistant') }}">
         {% with finn_mood='', finn_face=true %}{% include "_finn.html" %}{% endwith %}
         <i class="bi bi-chat-dots-fill chatbot-fab-badge" aria-hidden="true"></i>

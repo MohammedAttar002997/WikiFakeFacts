@@ -24,7 +24,8 @@ from translations import UI_LANGUAGES, current_language, translate as _
 from views.timers import record_cron_run, require_cron_secret
 
 VISITOR_MEMORY = {'hit': 6 * 3600, 'miss': 600}  # Seconds a visitor's page may use the case from memory
-_visitor_case = {}  # {'date', 'until', 'found'}: crawlers read this page, and the database must be able to sleep
+_visitor_case = {}  # {date: (until, texts or None)}: crawlers read this page, and the database must be able to sleep
+_archive = {}  # {'today', 'until', 'found': [(id, date, {language: topic})]}, for everyone: earlier cases don't change
 
 
 # ---------- Playing ------------------------------------------------------------------------------------------------
@@ -39,12 +40,30 @@ def lineup(texts):
 
 
 def case_for_visitors(date, now=time.monotonic):
-    """Today's texts by language, or None, asking the database once in a while only."""
-    if _visitor_case.get('date') != date or now() > _visitor_case['until']:
+    """A day's texts by language, or None, asking the database once in a while only."""
+    if date not in _visitor_case or now() > _visitor_case[date][0]:
         row = DailyCase.query.filter_by(date=date).first()
         found = json.loads(row.texts_json) if row else None
-        _visitor_case.update(date=date, found=found, until=now() + VISITOR_MEMORY['hit' if found else 'miss'])
-    return _visitor_case['found']
+        if len(_visitor_case) > rules.ARCHIVE_DAYS:
+            _visitor_case.clear()
+        _visitor_case[date] = (now() + VISITOR_MEMORY['hit' if found else 'miss'], found)
+    return _visitor_case[date][1]
+
+
+def earlier_cases(now=time.monotonic):
+    """[(id, date, {language: topic})] of the earlier cases, newest first, from memory for some hours."""
+    today = today_utc()
+    if _archive.get('today') != today or now() > _archive['until']:
+        rows = db.session.query(DailyCase.id, DailyCase.date, DailyCase.texts_json).filter(
+            DailyCase.date.in_(rules.earlier_dates(today))).order_by(DailyCase.date.desc())
+        found = [(row_id, date, {lang: t['topic'] for lang, t in json.loads(texts).items()}) for row_id, date, texts in rows]
+        _archive.update(today=today, found=found, until=now() + VISITOR_MEMORY['hit'])
+    return _archive['found']
+
+
+def case_page(date, **values):
+    """The address of a day's case: /case for today's."""
+    return url_for('daily_case', **values) if date == today_utc() else url_for('earlier_case', date=date, **values)
 
 
 def result_of(row, play, texts):
@@ -52,8 +71,9 @@ def result_of(row, play, texts):
     case = json.loads(row.case_json)
     finished = db.session.query(func.count(CasePlay.id), func.count(CasePlay.id).filter(CasePlay.correct.is_(True))).filter(
         CasePlay.case_id == row.id, CasePlay.accused.isnot(None)).one()
-    dates = {d for (d,) in db.session.query(DailyCase.date).join(CasePlay, CasePlay.case_id == DailyCase.id)
-             .filter(CasePlay.user_id == play.user_id, CasePlay.correct.is_(True))}
+    # Only cases begun on their own day count for the row, so earlier ones can't fill a gap afterwards
+    dates = {d for d, begun in db.session.query(DailyCase.date, CasePlay.created_at).join(CasePlay, CasePlay.case_id == DailyCase.id)
+             .filter(CasePlay.user_id == play.user_id, CasePlay.correct.is_(True)) if begun.date().isoformat() == d}
     return {'correct': play.correct, 'liar': case['liar'], 'truth': texts['truth'], 'slip': texts['slip'],
             'quote': case['statements'][case['liar']]['quote'], 'source_url': case['source_url'],
             'players': finished[0], 'caught': round(100 * finished[1] / finished[0]), 'streak': rules.streak(dates, row.date)}
@@ -61,18 +81,43 @@ def result_of(row, play, texts):
 
 @app.route('/case')
 def daily_case():
-    date, user, lang = today_utc(), current_user(), current_language()
+    return show_case(today_utc())
+
+
+@app.route('/case/<date>')
+def earlier_case(date):
+    if date == today_utc():
+        return redirect(url_for('daily_case'))
+    if date not in rules.earlier_dates(today_utc()):
+        abort(404)  # Also for the days to come: nothing says whether their case is ready
+    return show_case(date)
+
+
+@app.route('/case/archive')
+def case_archive():
+    user, lang, cases = current_user(), current_language(), earlier_cases()
+    plays = {p.case_id: p for p in CasePlay.query.filter_by(user_id=user.id)} if user and cases else {}
+    return render_template('case_archive.html', archive_days=rules.ARCHIVE_DAYS, cases=[
+        {'date': date, 'topic': topics.get(lang) or topics['en'], 'play': plays.get(row_id)} for row_id, date, topics in cases])
+
+
+def show_case(date):
+    user, lang, earlier = current_user(), current_language(), date != today_utc()
     if not user:
         found = case_for_visitors(date)
+        if earlier and not found:
+            abort(404)
         texts = found and (found.get(lang) or found['en'])
-        return render_template('case.html', texts=texts, suspects=texts and lineup(texts), questions=rules.QUESTIONS)
+        return render_template('case.html', date=date, earlier=earlier, texts=texts, suspects=texts and lineup(texts), questions=rules.QUESTIONS)
     row = DailyCase.query.filter_by(date=date).first()
     if not row:
+        if earlier:
+            abort(404)
         return render_template('case.html', texts=None)
     texts = texts_of(row, lang)
     play = CasePlay.query.filter_by(case_id=row.id, user_id=user.id).first()
     talk = json.loads(play.talk_json) if play else []
-    return render_template('case.html', texts=texts, case_id=row.id, suspects=lineup(texts), talk=talk,
+    return render_template('case.html', date=date, earlier=earlier, texts=texts, case_id=row.id, suspects=lineup(texts), talk=talk,
                            left=rules.QUESTIONS - (play.asked if play else 0), questions=rules.QUESTIONS,
                            max_question=rules.MAX_QUESTION, accused=play.accused if play else None,
                            result=result_of(row, play, texts) if play and play.accused is not None else None)
@@ -84,25 +129,30 @@ def reply(status, **data):
         return jsonify(**data), status
     if data.get('error'):
         flash(data['error'], 'warning')
-    return redirect(url_for('daily_case'))
+    row = db.session.get(DailyCase, request.form.get('case', type=int) or 0)
+    return redirect(case_page(row.date) if row and playable(row) else url_for('daily_case'))
+
+
+def playable(row):
+    today = today_utc()
+    return row.date == today or row.date in rules.earlier_dates(today)
 
 
 def open_play(user):
-    """(case, this player's play) for the form that was sent. A case can be finished until a day after its date, so
-    midnight doesn't interrupt anyone; a case of the days to come doesn't exist yet as far as players can tell."""
+    """(case, this player's play) for the form that was sent: today's case or an earlier one. A case of the days to come
+    doesn't exist yet as far as players can tell."""
     row = db.session.get(DailyCase, request.form.get('case', type=int) or 0)
-    today = today_utc()
-    if not row or row.date not in (today, rules.shift(today, -1)):
+    if not row or not playable(row):
         return None, None
     play = CasePlay.query.filter_by(case_id=row.id, user_id=user.id).first()
-    if not play and row.date == today:
+    if not play:
         db.session.add(CasePlay(case_id=row.id, user_id=user.id, created_at=core.utcnow()))
         try:
             db.session.commit()
         except IntegrityError:
             db.session.rollback()  # Two requests at once: the other one made it
         play = CasePlay.query.filter_by(case_id=row.id, user_id=user.id).one()
-    return (row, play) if play else (None, None)
+    return row, play
 
 
 def suspect_sent():
@@ -166,11 +216,7 @@ def case_accuse():
         {CasePlay.accused: suspect, CasePlay.correct: suspect == json.loads(row.case_json)['liar'],
          CasePlay.finished_at: core.utcnow()}, synchronize_session=False)
     db.session.commit()
-    if row.date != today_utc():  # The page shows today's case by now, so say how yesterday's ended
-        db.session.refresh(play)
-        flash(_('You caught the liar in yesterday’s case!') if play.correct else
-              _('The liar in yesterday’s case got away.'), 'success' if play.correct else 'warning')
-    return redirect(url_for('daily_case', _anchor='verdict'))
+    return redirect(case_page(row.date, _anchor='verdict'))
 
 
 def forget_player(user):
@@ -183,8 +229,8 @@ def make_cases(clock=time.monotonic):
     """Write the missing cases of today and the next days, then add missing translations. Returns a summary."""
     started, today = clock(), today_utc()
     made, tries, refused, failed = [], 0, [], None
-    old = db.session.query(DailyCase.id).filter(DailyCase.date < rules.shift(today, -rules.KEEP_TALK_DAYS))
-    CasePlay.query.filter(CasePlay.case_id.in_(old.scalar_subquery()), CasePlay.talk_json != '[]').update(
+    # By when the player began, not by the case's date: an earlier case may be in the middle of being played
+    CasePlay.query.filter(CasePlay.created_at < core.utcnow() - timedelta(days=rules.KEEP_TALK_DAYS), CasePlay.talk_json != '[]').update(
         {CasePlay.talk_json: '[]'}, synchronize_session=False)
     db.session.commit()
     articles = load_knowledge_base()
@@ -279,5 +325,6 @@ def admin_remove_case(case_id):
     db.session.delete(row)
     db.session.commit()
     _visitor_case.clear()
+    _archive.clear()
     flash('The case is removed.', 'success')
     return redirect(url_for('admin', _anchor='cases'))

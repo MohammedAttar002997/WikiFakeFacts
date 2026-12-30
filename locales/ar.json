@@ -880,7 +880,6 @@
   "Finn is still writing today’s case. Please come back a little later.": "ما زال فين يكتب قضية اليوم. عد بعد قليل من فضلك.",
   "Got away": "أفلت",
   "How do you know that?": "كيف تعرف ذلك؟",
-  "I caught the liar in today’s case about {topic}. Can you?": "كشفتُ الكاذب في قضية اليوم عن {topic}. هل تستطيع أنت؟",
   "It was {name}.": "كان {name}.",
   "Lied": "كذب",
   "No questions left. Who is lying?": "لم تبقَ أسئلة. من الكاذب؟",
@@ -890,8 +889,6 @@
   "Question three suspects and catch the liar. A new case every day.": "استجوب ثلاثة مشتبه بهم واكشف الكاذب. قضية جديدة كل يوم.",
   "Sign in to question them": "سجّل الدخول لاستجوابهم",
   "The clue:": "الدليل:",
-  "The liar in today’s case about {topic} fooled me. Can you catch them?": "خدعني الكاذب في قضية اليوم عن {topic}. هل تستطيع كشفه؟",
-  "The liar in yesterday’s case got away.": "أفلت الكاذب في قضية الأمس.",
   "The suspect stays silent. Try again; it cost you no question.": "المشتبه به صامت. حاول مرة أخرى؛ لم تخسر أي سؤال.",
   "The suspects’ answers are written by AI. Please don’t type private details.": "إجابات المشتبه بهم يكتبها الذكاء الاصطناعي. لا تكتب معلومات خاصة من فضلك.",
   "The truth:": "الحقيقة:",
@@ -900,7 +897,6 @@
   "Told the truth": "قال الحقيقة",
   "What happened next?": "ماذا حدث بعد ذلك؟",
   "Who else was involved?": "من شارك أيضًا؟",
-  "You caught the liar in yesterday’s case!": "كشفتَ الكاذب في قضية الأمس!",
   "You caught {name}!": "كشفتَ {name}!",
   "You have no questions left, or the last one is still being answered.": "لم تبقَ لديك أسئلة، أو ما زال السؤال الأخير ينتظر الإجابة.",
   "Your question": "سؤالك",
@@ -909,5 +905,11 @@
   "questions used": "الأسئلة المستخدمة",
   "you accused": "من اتهمته",
   "{name} is thinking…": "{name} يفكر…",
-  "{n} questions left": "الأسئلة المتبقية: {n}"
+  "{n} questions left": "الأسئلة المتبقية: {n}",
+  "Earlier cases": "القضايا السابقة",
+  "Today's case": "قضية اليوم",
+  "No earlier cases yet.": "لا توجد قضايا سابقة بعد.",
+  "Missed a day? The cases of the last {n} days are still open.": "فاتك يوم؟ قضايا آخر {n} يومًا ما زالت مفتوحة.",
+  "I caught the liar in the case about {topic}. Can you?": "كشفتُ الكاذب في القضية عن {topic}. هل تستطيع ذلك؟",
+  "The liar in the case about {topic} fooled me. Can you catch them?": "خدعني الكاذب في القضية عن {topic}. هل يمكنك كشفه؟"
 }

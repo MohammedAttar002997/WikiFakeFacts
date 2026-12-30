@@ -10,6 +10,7 @@ RUN_SECONDS = 100  # The timer starts no new try after this
 TRIES_AT_ONCE = 4
 MAX_TRIES = 12  # … or after this many (about half of the tries pass every check)
 ASK_SECONDS = 60  # How long an unfinished question blocks the next one, should its request die
+ARCHIVE_DAYS = 60  # Earlier cases stay playable this long
 KEEP_TALK_DAYS = 7  # Then the typed questions are forgotten; who caught the liar is kept
 
 
@@ -20,6 +21,11 @@ def shift(date, days):
 
 def dates_wanted(today):
     return [shift(today, n) for n in range(DAYS_AHEAD + 1)]
+
+
+def earlier_dates(today):
+    """The dates whose cases can still be played, newest first (without today)."""
+    return [shift(today, -n) for n in range(1, ARCHIVE_DAYS + 1)]
 
 
 def topics_to_try(topics, recent, today_quiz_topics):
