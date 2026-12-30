@@ -54,16 +54,31 @@
     {% block head %}{% endblock %}
 </head>
 <body>
+    {# The pages players use most are in the bar on wide screens; the menu (a drawer) has all of them plus the rest #}
     {% set nav_items = [
         ('/', 'bi-house-door-fill', _('Home')),
         ('/daily', 'bi-flag-fill', _('Challenges')),
         ('/leaderboard', 'bi-trophy-fill', _('Leaderboard')),
         ('/players', 'bi-people-fill', _('Players')),
         ('/analysis', 'bi-graph-up-arrow', _('My Progress')),
+    ] %}
+    {% set menu_items = [
         ('/custom_quiz', 'bi-file-earmark-plus-fill', _('Custom Quiz')),
+        (url_for('topics_index'), 'bi-collection', _('Topics')),
         ('/chatbot', 'bi-robot', _('Help')),
+        (url_for('feedback'), 'bi-chat-heart', _('Feedback')),
     ] %}
     {% set language_names = {'en': 'English', 'es': 'Español', 'fr': 'Français', 'de': 'Deutsch', 'it': 'Italiano', 'pt': 'Português', 'ar': 'العربية'} %}
+    {% macro nav_link(href, icon, label, tour=false) %}
+    {% set active = request.path == href or (href != '/' and request.path.startswith(href))
+                    or (href == '/daily' and (request.path == '/case' or request.path.startswith('/event') or request.path.startswith('/fakes') or request.path.startswith('/f/') or request.path.startswith('/league')))
+                    or (href == '/players' and request.path.startswith('/friends')) %}
+    <li class="nav-item">
+        <a class="nav-link{% if active %} active{% endif %}" href="{{ href }}"{% if tour %} data-tour="nav-{{ href.strip('/') or 'home' }}"{% endif %}{% if active %} aria-current="page"{% endif %}{% if href == '/analysis' %} data-loading="{{ _('Analyzing your progress…') }}" data-loading-tips="analysis"{% endif %}>
+            <i class="bi {{ icon }}"></i>{{ label }}
+        </a>
+    </li>
+    {% endmacro %}
     <nav class="navbar navbar-expand-xl wf-navbar sticky-top mb-4">
         <div class="container">
             <a class="navbar-brand wf-brand" href="/">
@@ -72,11 +87,6 @@
             </a>
             <div class="d-flex align-items-center gap-2 order-xl-last ms-auto ms-xl-3">
                 {% if me %}
-                {# On wide screens the player's photo links to their profile settings; on phones it's in the menu #}
-                <a class="nav-avatar d-none d-xl-inline-flex" href="{{ url_for('account') }}"
-                   title="{{ _('Profile and account') }}" aria-label="{{ _('Profile and account') }}: {{ me.username }}">
-                    {{ avatar(me, 'sm') }}
-                </a>
                 {% set bell_label = _n('{n} new challenge update', '{n} new challenge updates', challenge_news) if challenge_news else _('Friend challenges') %}
                 <a class="theme-toggle challenge-bell" href="{{ url_for('challenges') }}"
                    title="{{ bell_label }}" aria-label="{{ bell_label }}">
@@ -104,41 +114,39 @@
                     <i class="bi bi-moon-stars-fill"></i>
                     <i class="bi bi-sun-fill"></i>
                 </button>
-                <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
-                        aria-controls="navbarNav" aria-expanded="false" aria-label="{{ _('Toggle navigation') }}">
-                    <span class="navbar-toggler-icon"></span>
+                <button type="button" class="theme-toggle menu-toggle" data-bs-toggle="offcanvas" data-bs-target="#siteMenu"
+                        aria-controls="siteMenu" aria-label="{{ _('Menu') }}" title="{{ _('Menu') }}">
+                    <i class="bi bi-list"></i>
                 </button>
             </div>
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto gap-xl-1 mt-2 mt-xl-0">
-                    {% for href, icon, label in nav_items %}
-                    {% set active = request.path == href or (href != '/' and request.path.startswith(href))
-                                    or (href == '/daily' and (request.path == '/case' or request.path.startswith('/event') or request.path.startswith('/fakes') or request.path.startswith('/f/') or request.path.startswith('/league')))
-                                    or (href == '/players' and request.path.startswith('/friends')) %}
-                    <li class="nav-item">
-                        <a class="nav-link{% if active %} active{% endif %}" href="{{ href }}" data-tour="nav-{{ href.strip('/') or 'home' }}"{% if active %} aria-current="page"{% endif %}{% if href == '/analysis' %} data-loading="{{ _('Analyzing your progress…') }}" data-loading-tips="analysis"{% endif %}>
-                            <i class="bi {{ icon }}"></i>{{ label }}
-                        </a>
-                    </li>
-                    {% endfor %}
-                    {% if me %}
-                    {% set active = request.path.startswith('/account') %}
-                    {# Admin: in the phone/tablet menu; on wide screens the bar is full, so it's in the footer instead #}
-                    {% if is_admin %}
-                    <li class="nav-item d-xl-none">
-                        <a class="nav-link{% if request.path == '/admin' %} active{% endif %}" href="{{ url_for('admin') }}"><i class="bi bi-speedometer2"></i>Admin</a>
-                    </li>
-                    {% endif %}
-                    <li class="nav-item d-xl-none">
-                        <a class="nav-link{% if active %} active{% endif %}" href="{{ url_for('account') }}"{% if active %} aria-current="page"{% endif %}>
-                            <i class="bi bi-person-circle"></i>{{ _('Profile and account') }}
-                        </a>
-                    </li>
-                    {% endif %}
-                </ul>
-            </div>
+            <ul class="navbar-nav ms-auto gap-1 d-none d-xl-flex">
+                {% for href, icon, label in nav_items %}{{ nav_link(href, icon, label, tour=true) }}{% endfor %}
+            </ul>
         </div>
     </nav>
+
+    {# Outside the bar: its blur would keep a fixed element inside it #}
+    <div class="offcanvas offcanvas-end site-menu" tabindex="-1" id="siteMenu" aria-label="{{ _('Menu') }}">
+        <div class="offcanvas-header">
+            {% if me %}
+            <a class="site-menu-me" href="{{ url_for('account') }}"{% if request.path.startswith('/account') %} aria-current="page"{% endif %}>
+                {{ avatar(me, 'sm') }}
+                <span><b dir="auto">{{ me.username }}</b><small>{{ _('Profile and account') }}</small></span>
+            </a>
+            {% else %}<span class="fw-bold">{{ _('Menu') }}</span>{% endif %}
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{{ _('Close') }}"></button>
+        </div>
+        <nav class="offcanvas-body" aria-label="{{ _('Menu') }}">
+            <ul class="nav flex-column d-xl-none site-menu-main">
+                {% for href, icon, label in nav_items %}{{ nav_link(href, icon, label) }}{% endfor %}
+            </ul>
+            <ul class="nav flex-column">
+                {% for href, icon, label in menu_items %}{{ nav_link(href, icon, label) }}{% endfor %}
+                {% if me %}{{ nav_link(url_for('setup', tour=1), 'bi-signpost-2', _('Take the tour')) }}{% endif %}
+                {% if is_admin %}{{ nav_link(url_for('admin'), 'bi-speedometer2', 'Admin') }}{% endif %}
+            </ul>
+        </nav>
+    </div>
 
     <main class="container pb-4">
         {% with messages = get_flashed_messages(with_categories=true) %}
@@ -175,7 +183,6 @@
         &middot; <a href="{{ donation_url }}" class="wf-donate" target="_blank" rel="noopener noreferrer">
             <i class="bi bi-heart-fill" aria-hidden="true"></i> {{ _('Support this project') }}</a>
         {% endif %}
-        {% if is_admin %}<span class="d-none d-xl-inline">&middot; <a href="{{ url_for('admin') }}" class="wf-donate"><i class="bi bi-speedometer2" aria-hidden="true"></i> Admin</a></span>{% endif %}
         {# Shown by app.js only when the browser offers to install the app #}
         &middot; <a href="{{ url_for('topics_index') }}" class="wf-footer-link"><i class="bi bi-collection" aria-hidden="true"></i> {{ _('Topics') }}</a>
         &middot; <a href="{{ url_for('embed_page') }}" class="wf-footer-link"><i class="bi bi-code-slash" aria-hidden="true"></i> {{ _('Embed') }}</a>
