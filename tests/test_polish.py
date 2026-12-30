@@ -107,6 +107,8 @@ def test_the_menu_holds_every_page_and_the_bar_the_main_ones(login):
     for page in ('/custom_quiz', '/topics', '/chatbot', '/feedback', '/account', '/setup?tour=1'):
         assert f'href="{page}"' in menu and f'href="{page}"' not in bar
     assert 'href="/admin"' not in menu
+    links = menu.count('<li class="nav-item"')
+    assert links == menu.count('style="--c:#') and '--c:' not in bar  # Every link in the menu has its color
 
 
 def test_the_menu_of_a_visitor_has_no_profile(app):
