@@ -911,5 +911,8 @@
   "No earlier cases yet.": "Aún no hay casos anteriores.",
   "Missed a day? The cases of the last {n} days are still open.": "¿Te perdiste un día? Los casos de los últimos {n} días siguen abiertos.",
   "I caught the liar in the case about {topic}. Can you?": "Atrapé al mentiroso del caso sobre {topic}. ¿Y tú?",
-  "The liar in the case about {topic} fooled me. Can you catch them?": "El mentiroso del caso sobre {topic} me engañó. ¿Puedes atraparlo?"
+  "The liar in the case about {topic} fooled me. Can you catch them?": "El mentiroso del caso sobre {topic} me engañó. ¿Puedes atraparlo?",
+  "Three suspects. One liar.": "Tres sospechosos. Un mentiroso.",
+  "{topic}: who is lying?": "{topic}: ¿quién miente?",
+  "One of these is a lie:": "Una de estas es mentira:"
 }
