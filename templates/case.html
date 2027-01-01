@@ -3,6 +3,10 @@
 
 {% block title %}{{ _('Daily case') }} · WikiFakeFact{% endblock %}
 
+{# Link previews, in the sharer's language (link_preview in views/case.py) #}
+{% block og_title %}{{ preview.title }}{% endblock %}
+{% block og_description %}{{ preview.description }}{% endblock %}
+{% block og_image %}{{ url_for('static', filename=preview.image, _external=True, _scheme='https') }}{% endblock %}
 {% block head_extra %}{% if earlier %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
 
 {% block content %}
@@ -40,7 +44,7 @@
             <div class="stat-tile"><div class="value"><span dir="ltr">{{ questions - left }} / {{ questions }}</span></div><div class="label">{{ _('questions used') }}</div></div>
             {% if not earlier %}<div class="stat-tile"><div class="value">{{ result.streak }}</div><div class="label">{{ _('liars caught in a row') }}</div></div>{% endif %}
         </div>
-        <button type="button" class="btn btn-primary" id="caseShare" data-url="{{ url_for('earlier_case', date=date, _external=True) }}" data-copied="{{ _('Copied!') }}"
+        <button type="button" class="btn btn-primary" id="caseShare" data-url="{{ url_for('earlier_case', date=date, lang=ui_language, _external=True) }}" data-copied="{{ _('Copied!') }}"
                 data-text="🕵️ {{ (_('I caught the liar in the case about {topic}. Can you?') if result.correct else _('The liar in the case about {topic} fooled me. Can you catch them?')).format(topic=texts.topic) }}">
             <i class="bi bi-share me-1"></i><span>{{ _('Share') }}</span></button>
         {% if not earlier %}<p class="small text-muted mt-3 mb-0">{{ _('Come back tomorrow for a new case.') }}</p>{% endif %}

@@ -190,7 +190,7 @@ def test_an_earlier_case_can_be_played(login, make_case, app_ctx):
     response = client.post('/case/accuse', data={'case': case_id, 'suspect': 1})
     assert response.location == f'/case/{day(-3)}#verdict'
     page = client.get(response.location).get_data(as_text=True)
-    assert 'You caught Captain Marlow!' in page and f'/case/{day(-3)}"' in page
+    assert 'You caught Captain Marlow!' in page and f'/case/{day(-3)}?lang=en"' in page
     assert 'liars caught in a row' not in page and 'Come back tomorrow' not in page
     assert 'bi-check2"></i>Caught' in client.get('/case/archive').get_data(as_text=True)
     assert 'bi-check2"></i>Caught' not in login('Other').get('/case/archive').get_data(as_text=True)
@@ -234,6 +234,38 @@ def test_visitors_read_earlier_cases_from_memory(app, make_case, queries):
         page = app.test_client().get(path).get_data(as_text=True)
         assert 'Tower' in page and queries == []
     assert 'Sign in to question them' in page and 'SECRET' not in page
+
+
+def previews(client, path):
+    html = client.get(path, follow_redirects=True).get_data(as_text=True)
+    return html, dict(re.findall(r'<meta property="og:(title|description|image)" content="([^"]*)"', html))
+
+
+def test_a_shared_case_has_a_preview_in_the_sharers_language(app, login, make_case):
+    make_case()
+    make_case(-1)
+    shared = re.search(r'data-url="http://localhost([^"]+)"', accuse(login('Player', language='ar'), 2, 1))[1]
+    assert shared == f'/case/{day(-1)}?lang=ar'
+    for path in (shared, f'/case/{day(0)}?lang=ar', '/case?lang=ar'):  # Today's dated link leads to /case
+        html, tags = previews(app.test_client(), path)
+        assert tags['title'] == translate('{topic}: who is lying?', 'ar').format(topic='Tower')
+        assert 'منارة' in tags['description'] and tags['image'].endswith('/static/img/case-ar.jpg')
+        assert '<html lang="en"' in html and 'SECRET' not in html  # The page stays in the visitor's language
+    _, tags = previews(app.test_client(), '/case?lang=xx')
+    assert tags == {'title': 'Tower: who is lying?', 'image': 'https://localhost/static/img/case-en.jpg',
+                    'description': 'One of these is a lie: 1. It leans. 2. It was a lighthouse from the start. 3. It is painted every seven years.'}
+
+
+def test_previews_without_a_case(app, app_ctx):
+    for path in ('/case', '/case/archive'):
+        assert previews(app.test_client(), path)[1]['title'] == 'Three suspects. One liar.'
+
+
+def test_every_language_has_its_preview_picture():
+    from PIL import Image
+    for lang in case_views.UI_LANGUAGES:
+        with Image.open(f'public/static/img/case-{lang}.jpg') as image:
+            assert image.size == (1200, 630)
 
 
 def test_players_do_not_see_each_others_questions(login, make_case):

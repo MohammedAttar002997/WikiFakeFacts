@@ -66,6 +66,21 @@ def case_page(date, **values):
     return url_for('daily_case', **values) if date == today_utc() else url_for('earlier_case', date=date, **values)
 
 
+def link_preview(texts_by_lang=None):
+    """Title, text and picture chat apps show for a case's link. They fetch it without saying which language they want,
+    so a shared link names the sharer's (?lang=); the page itself stays in the visitor's. Nothing here says who lies."""
+    lang = request.args.get('lang')
+    lang = lang if lang in UI_LANGUAGES else current_language()
+    image = f'img/case-{lang}.jpg'  # Drawn by scripts/make_case_previews.py
+    if not texts_by_lang:
+        return {'title': _('Three suspects. One liar.', lang), 'image': image,
+                'description': _('Question three suspects and catch the liar. A new case every day.', lang)}
+    texts = texts_by_lang.get(lang) or texts_by_lang['en']
+    claims = ' '.join(f'{n}. {claim}' for n, claim in enumerate(texts['claims'], 1))
+    return {'title': _('{topic}: who is lying?', lang).format(topic=texts['topic']), 'image': image,
+            'description': f"{_('One of these is a lie:', lang)} {claims}"}
+
+
 def result_of(row, play, texts):
     """What's shown once the player has accused someone."""
     case = json.loads(row.case_json)
@@ -87,7 +102,7 @@ def daily_case():
 @app.route('/case/<date>')
 def earlier_case(date):
     if date == today_utc():
-        return redirect(url_for('daily_case'))
+        return redirect(url_for('daily_case', lang=request.args.get('lang')))  # Shared today: keeps the preview's language
     if date not in rules.earlier_dates(today_utc()):
         abort(404)  # Also for the days to come: nothing says whether their case is ready
     return show_case(date)
@@ -97,7 +112,7 @@ def earlier_case(date):
 def case_archive():
     user, lang, cases = current_user(), current_language(), earlier_cases()
     plays = {p.case_id: p for p in CasePlay.query.filter_by(user_id=user.id)} if user and cases else {}
-    return render_template('case_archive.html', archive_days=rules.ARCHIVE_DAYS, cases=[
+    return render_template('case_archive.html', preview=link_preview(), archive_days=rules.ARCHIVE_DAYS, cases=[
         {'date': date, 'topic': topics.get(lang) or topics['en'], 'play': plays.get(row_id)} for row_id, date, topics in cases])
 
 
@@ -108,16 +123,16 @@ def show_case(date):
         if earlier and not found:
             abort(404)
         texts = found and (found.get(lang) or found['en'])
-        return render_template('case.html', date=date, earlier=earlier, texts=texts, suspects=texts and lineup(texts), questions=rules.QUESTIONS)
+        return render_template('case.html', preview=link_preview(found), date=date, earlier=earlier, texts=texts, suspects=texts and lineup(texts), questions=rules.QUESTIONS)
     row = DailyCase.query.filter_by(date=date).first()
     if not row:
         if earlier:
             abort(404)
-        return render_template('case.html', texts=None)
+        return render_template('case.html', preview=link_preview(), texts=None)
     texts = texts_of(row, lang)
     play = CasePlay.query.filter_by(case_id=row.id, user_id=user.id).first()
     talk = json.loads(play.talk_json) if play else []
-    return render_template('case.html', date=date, earlier=earlier, texts=texts, case_id=row.id, suspects=lineup(texts), talk=talk,
+    return render_template('case.html', preview=link_preview(json.loads(row.texts_json)), date=date, earlier=earlier, texts=texts, case_id=row.id, suspects=lineup(texts), talk=talk,
                            left=rules.QUESTIONS - (play.asked if play else 0), questions=rules.QUESTIONS,
                            max_question=rules.MAX_QUESTION, accused=play.accused if play else None,
                            result=result_of(row, play, texts) if play and play.accused is not None else None)
